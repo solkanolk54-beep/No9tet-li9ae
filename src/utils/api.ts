@@ -7,6 +7,8 @@ import type {
   PublicUser,
   ReportReason,
   RsvpResponse,
+  YouthHouse,
+  YouthHouseRegion,
 } from '../shared/types';
 
 export class ApiError extends Error {
@@ -112,4 +114,22 @@ export const api = {
         body: JSON.stringify({ reason, details }),
       }
     ),
+
+  getYouthHouses: (params: {
+    region?: YouthHouseRegion | 'all';
+    wilaya?: string;
+    q?: string;
+    latitude?: number;
+    longitude?: number;
+  } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.region) qs.set('region', params.region);
+    if (params.wilaya) qs.set('wilaya', params.wilaya);
+    if (params.q) qs.set('q', params.q);
+    if (params.latitude !== undefined) qs.set('lat', String(params.latitude));
+    if (params.longitude !== undefined) qs.set('lng', String(params.longitude));
+    return apiFetch<{ youthHouses: YouthHouse[]; total: number }>(
+      `/api/youth-houses?${qs.toString()}`
+    );
+  },
 };

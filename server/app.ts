@@ -1,6 +1,7 @@
 import cookieParser from 'cookie-parser';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import type { EventCategory, ReportReason } from '../src/shared/types';
+import type { EventCategory, ReportReason, YouthHouseRegion } from '../src/shared/types';
+import { filterYouthHouses } from '../src/data/youthHouses';
 import { isValidCoordinates, roundCoord } from '../src/utils/geo';
 import {
   clearSessionCookie,
@@ -183,6 +184,26 @@ export function createApiApp(options: AppOptions = {}) {
       center: { latitude, longitude },
       radiusKm,
     });
+  });
+
+  app.get('/api/youth-houses', (req: Request, res: Response) => {
+    const region = (typeof req.query.region === 'string' ? req.query.region : 'all') as
+      | YouthHouseRegion
+      | 'all';
+    const wilayaCode = typeof req.query.wilaya === 'string' ? req.query.wilaya : 'all';
+    const query = typeof req.query.q === 'string' ? req.query.q : '';
+    const lat = req.query.lat !== undefined ? Number(req.query.lat) : undefined;
+    const lng = req.query.lng !== undefined ? Number(req.query.lng) : undefined;
+
+    const youthHouses = filterYouthHouses({
+      region,
+      wilayaCode,
+      query,
+      centerLat: lat !== undefined && Number.isFinite(lat) ? lat : undefined,
+      centerLng: lng !== undefined && Number.isFinite(lng) ? lng : undefined,
+    });
+
+    res.json({ youthHouses, total: youthHouses.length });
   });
 
   app.get('/api/events/mine', requireAuth, (req: AuthenticatedRequest, res: Response) => {

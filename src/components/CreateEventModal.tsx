@@ -7,6 +7,7 @@ import { roundCoord } from '../utils/geo';
 interface CreateEventModalProps {
   isOpen: boolean;
   initialCoords: { latitude: number; longitude: number };
+  initialLocationLabel?: string;
   isSubmitting: boolean;
   errorMessage?: string | null;
   onClose: () => void;
@@ -17,6 +18,7 @@ interface CreateEventModalProps {
 export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   isOpen,
   initialCoords,
+  initialLocationLabel,
   isSubmitting,
   errorMessage,
   onClose,
@@ -36,8 +38,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setLocalError(null);
+      if (initialLocationLabel) {
+        setLocationLabel(initialLocationLabel);
+      }
     }
-  }, [isOpen]);
+  }, [isOpen, initialLocationLabel]);
 
   if (!isOpen) return null;
 

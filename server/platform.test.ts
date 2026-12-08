@@ -235,6 +235,28 @@ test('Express API enforces HttpOnly OTP auth, ignores spoofed user_id, and prote
     };
     assert.equal(slugBody.event.attendees.length, 1);
     assert.equal('identifier' in slugBody.event.attendees[0], false);
+
+    // Verify /api/youth-houses returns all 69 wilayas and supports filtering
+    const yhAll = await fetch(`${baseUrl}/api/youth-houses`);
+    assert.equal(yhAll.status, 200);
+    const yhAllBody = (await yhAll.json()) as { total: number };
+    assert.equal(yhAllBody.total, 69);
+
+    const yhConstantine = await fetch(`${baseUrl}/api/youth-houses?wilaya=25`);
+    assert.equal(yhConstantine.status, 200);
+    const yhConstantineBody = (await yhConstantine.json()) as {
+      youthHouses: Array<{ wilayaName: string }>;
+    };
+    assert.equal(yhConstantineBody.youthHouses.length, 1);
+    assert.equal(yhConstantineBody.youthHouses[0].wilayaName, 'قسنطينة');
+
+    const yhAbiodh = await fetch(`${baseUrl}/api/youth-houses?wilaya=69`);
+    assert.equal(yhAbiodh.status, 200);
+    const yhAbiodhBody = (await yhAbiodh.json()) as {
+      youthHouses: Array<{ wilayaName: string }>;
+    };
+    assert.equal(yhAbiodhBody.youthHouses.length, 1);
+    assert.equal(yhAbiodhBody.youthHouses[0].wilayaName, 'الأبيض سيدي الشيخ');
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }

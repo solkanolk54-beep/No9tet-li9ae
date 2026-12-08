@@ -7,6 +7,7 @@ import {
   toPostGISPointWKT,
 } from './geo';
 import { computeOptimisticRsvp } from './rsvpOptimistic';
+import { ALGERIA_YOUTH_HOUSES, filterYouthHouses } from '../data/youthHouses';
 
 test('roundCoord rounds coordinates to 6 decimal places', () => {
   assert.equal(roundCoord(36.75381289), 36.753813);
@@ -73,3 +74,46 @@ test('computeOptimisticRsvp updates count and attendees immediately and supports
     false
   );
 });
+
+test('ALGERIA_YOUTH_HOUSES covers all 69 wilayas with valid Algerian coordinates', () => {
+  assert.equal(ALGERIA_YOUTH_HOUSES.length, 69);
+  const codes = new Set(ALGERIA_YOUTH_HOUSES.map((h) => h.wilayaCode));
+  assert.equal(codes.size, 69);
+  for (let i = 1; i <= 69; i++) {
+    const code = String(i).padStart(2, '0');
+    assert.ok(codes.has(code), `Missing wilaya ${code}`);
+  }
+  for (const house of ALGERIA_YOUTH_HOUSES) {
+    assert.ok(
+      house.latitude >= 18.9 && house.latitude <= 37.3,
+      `Latitude out of Algeria bounds for ${house.wilayaName}: ${house.latitude}`
+    );
+    assert.ok(
+      house.longitude >= -9.0 && house.longitude <= 12.1,
+      `Longitude out of Algeria bounds for ${house.wilayaName}: ${house.longitude}`
+    );
+  }
+});
+
+test('filterYouthHouses filters by wilaya, region, query, and sorts by distance', () => {
+  const oran = filterYouthHouses({ wilayaCode: '31' });
+  assert.equal(oran.length, 1);
+  assert.equal(oran[0].wilayaName, 'وهران');
+
+  const boussaada = filterYouthHouses({ wilayaCode: '68' });
+  assert.equal(boussaada.length, 1);
+  assert.equal(boussaada[0].wilayaName, 'بوسعادة');
+
+  const searchAflou = filterYouthHouses({ query: 'أفلو' });
+  assert.equal(searchAflou.length, 1);
+  assert.equal(searchAflou[0].wilayaCode, '59');
+
+  const south = filterYouthHouses({ region: 'south' });
+  assert.ok(south.length >= 10);
+  assert.ok(south.every((h) => h.region === 'south'));
+
+  const sortedFromAlgiers = filterYouthHouses({ centerLat: 36.7538, centerLng: 3.0588 });
+  assert.equal(sortedFromAlgiers[0].wilayaCode, '16');
+  assert.ok((sortedFromAlgiers[0].distanceKm ?? 999) < 5);
+});
+

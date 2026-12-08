@@ -83,3 +83,19 @@ export interface RsvpResponse {
   userRsvpStatus: RsvpStatus;
   attendees: EventAttendee[];
 }
+
+export type YouthHouseRegion = 'center' | 'east' | 'west' | 'highlands' | 'south';
+
+export interface YouthHouse {
+  id: string;
+  wilayaCode: string;
+  wilayaName: string;
+  name: string;
+  region: YouthHouseRegion;
+  latitude: number;
+  longitude: number;
+  address: string;
+  activities: string[];
+  distanceKm?: number;
+}
+
