@@ -1,0 +1,6 @@
+{
+  "name": "نقطة لقاء — Nuqtat Liqa",
+  "description": "منصة اجتماعية جغرافية لاكتشاف الخرجات والفعاليات القريبة وتأكيد الحضور عبر الخريطة المباشرة.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

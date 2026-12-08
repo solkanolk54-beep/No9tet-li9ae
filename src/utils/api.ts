@@ -1,0 +1,115 @@
+import type {
+  CreateEventPayload,
+  EventCategory,
+  EventDetail,
+  EventItem,
+  NearbyEventsResponse,
+  PublicUser,
+  ReportReason,
+  RsvpResponse,
+} from '../shared/types';
+
+export class ApiError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly code: string,
+    message: string
+  ) {
+    super(message);
+  }
+}
+
+async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
+  const method = (init.method || 'GET').toUpperCase();
+  const headers = new Headers(init.headers);
+  if (!headers.has('Content-Type') && init.body) {
+    headers.set('Content-Type', 'application/json');
+  }
+  if (method !== 'GET' && method !== 'HEAD') {
+    headers.set('X-Requested-With', 'XMLHttpRequest');
+  }
+
+  const res = await fetch(url, {
+    ...init,
+    credentials: 'include',
+    headers,
+  });
+
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) {
+    throw new ApiError(
+      res.status,
+      typeof data.error === 'string' ? data.error : 'API_ERROR',
+      typeof data.message === 'string' ? data.message : 'تعذر إتمام الطلب'
+    );
+  }
+
+  return data as T;
+}
+
+export const api = {
+  getMe: () => apiFetch<{ user: PublicUser }>('/api/auth/me'),
+
+  requestOtp: (identifier: string, displayName?: string) =>
+    apiFetch<{
+      ok: boolean;
+      identifier: string;
+      expiresInSeconds: number;
+      devOtpHint?: string;
+    }>('/api/auth/request-otp', {
+      method: 'POST',
+      body: JSON.stringify({ identifier, displayName }),
+    }),
+
+  verifyOtp: (identifier: string, code: string, displayName?: string) =>
+    apiFetch<{ user: PublicUser }>('/api/auth/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify({ identifier, code, displayName }),
+    }),
+
+  logout: () =>
+    apiFetch<{ ok: boolean }>('/api/auth/logout', {
+      method: 'POST',
+    }),
+
+  getNearbyEvents: (params: {
+    latitude: number;
+    longitude: number;
+    radiusKm: number;
+    category: EventCategory | 'all';
+  }) => {
+    const qs = new URLSearchParams({
+      lat: String(params.latitude),
+      lng: String(params.longitude),
+      radius: String(params.radiusKm),
+      category: params.category,
+    });
+    return apiFetch<NearbyEventsResponse>(`/api/events/nearby?${qs.toString()}`);
+  },
+
+  getMyEvents: () => apiFetch<{ events: EventItem[] }>('/api/events/mine'),
+
+  getEventBySlug: (slug: string) =>
+    apiFetch<{ event: EventDetail }>(`/api/events/by-slug/${encodeURIComponent(slug)}`),
+
+  createEvent: (payload: CreateEventPayload) =>
+    apiFetch<{ event: EventDetail }>('/api/events', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  submitRsvp: (eventId: string, status: 'going' | 'declined') =>
+    apiFetch<RsvpResponse>(`/api/events/${encodeURIComponent(eventId)}/rsvp`, {
+      method: 'POST',
+      body: JSON.stringify({ status }),
+    }),
+
+  reportEvent: (eventId: string, reason: ReportReason, details?: string) =>
+    apiFetch<{ reportCount: number; isHidden: boolean }>(
+      `/api/events/${encodeURIComponent(eventId)}/report`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ reason, details }),
+      }
+    ),
+};

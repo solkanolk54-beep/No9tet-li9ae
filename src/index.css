@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Cairo', 'IBM Plex Sans Arabic', sans-serif;
+    --font-body: 'IBM Plex Sans Arabic', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+  }
+
+  html {
+    font-family: var(--font-body);
+    background-color: #faf8f5;
+    color: #18181b;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+/* Cartographic fallback surface when tiles are loading or offline */
+.leaflet-container {
+  font-family: var(--font-body);
+  background-color: #f3efe8;
+  background-image:
+    linear-gradient(to right, rgba(24, 24, 27, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(24, 24, 27, 0.04) 1px, transparent 1px);
+  background-size: 32px 32px;
+  direction: ltr;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 14px;
+  box-shadow: 0 10px 28px -6px rgba(24, 24, 27, 0.16);
+  border: 1px solid #e4dfd5;
+  direction: rtl;
+  text-align: right;
+  font-family: var(--font-body);
+}
+
+.leaflet-popup-content {
+  margin: 12px 14px;
+}
+
+.nuqtat-pin-wrapper {
+  background: transparent;
+  border: none;
+}

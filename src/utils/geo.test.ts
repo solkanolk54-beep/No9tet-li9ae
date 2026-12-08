@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  buildGoogleMapsUrl,
+  haversineDistanceKm,
+  roundCoord,
+  toPostGISPointWKT,
+} from './geo';
+import { computeOptimisticRsvp } from './rsvpOptimistic';
+
+test('roundCoord rounds coordinates to 6 decimal places', () => {
+  assert.equal(roundCoord(36.75381289), 36.753813);
+  assert.equal(roundCoord(3.05880041), 3.0588);
+});
+
+test('toPostGISPointWKT enforces longitude-then-latitude order', () => {
+  const wkt = toPostGISPointWKT(36.7538, 3.0588);
+  assert.equal(wkt, 'SRID=4326;POINT(3.0588 36.7538)');
+});
+
+test('buildGoogleMapsUrl formats lat,lng query parameter', () => {
+  assert.equal(
+    buildGoogleMapsUrl(36.7538123, 3.0588456),
+    'https://www.google.com/maps?q=36.753812,3.058846'
+  );
+});
+
+test('haversineDistanceKm calculates realistic distance between Algiers points', () => {
+  const dist = haversineDistanceKm(36.7538, 3.0588, 36.7406, 3.0954);
+  assert.ok(dist > 2.5 && dist < 4.5, `Expected ~3.6km, got ${dist}`);
+});
+
+test('computeOptimisticRsvp updates count and attendees immediately and supports rollback snapshot', () => {
+  const user = {
+    id: 'usr_99',
+    displayName: 'أحمد المالكي',
+    avatarInitials: 'أم',
+    createdAt: '2026-01-01T00:00:00.000Z',
+  };
+
+  const initial = {
+    goingCount: 2,
+    userRsvpStatus: null,
+    attendees: [
+      { id: 'usr_1', displayName: 'فيصل', avatarInitials: 'ف', rsvpAt: '2026-01-01T00:00:00.000Z' },
+    ],
+  };
+
+  const goingRes = computeOptimisticRsvp(initial, 'going', 3, user);
+  assert.equal(goingRes.ok, true);
+  assert.equal(goingRes.nextState.goingCount, 3);
+  assert.equal(goingRes.nextState.userRsvpStatus, 'going');
+  assert.equal(goingRes.nextState.attendees[0].id, 'usr_99');
+  assert.equal(goingRes.snapshot.goingCount, 2);
+
+  // Full event rejects non-going user
+  const fullRes = computeOptimisticRsvp(
+    { goingCount: 3, userRsvpStatus: null, attendees: goingRes.nextState.attendees },
+    'going',
+    3,
+    { ...user, id: 'usr_100' }
+  );
+  assert.equal(fullRes.ok, false);
+  assert.ok(fullRes.errorMessage);
+
+  // Declining removes user immediately
+  const declineRes = computeOptimisticRsvp(goingRes.nextState, 'declined', 3, user);
+  assert.equal(declineRes.ok, true);
+  assert.equal(declineRes.nextState.goingCount, 2);
+  assert.equal(declineRes.nextState.userRsvpStatus, 'declined');
+  assert.equal(
+    declineRes.nextState.attendees.some((a) => a.id === 'usr_99'),
+    false
+  );
+});
