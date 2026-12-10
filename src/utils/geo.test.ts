@@ -8,6 +8,7 @@ import {
 } from './geo';
 import { computeOptimisticRsvp } from './rsvpOptimistic';
 import { ALGERIA_YOUTH_HOUSES, filterYouthHouses } from '../data/youthHouses';
+import { clusterPointsByZoom, shouldShowSearchAreaButton } from './mapCluster';
 
 test('roundCoord rounds coordinates to 6 decimal places', () => {
   assert.equal(roundCoord(36.75381289), 36.753813);
@@ -116,4 +117,28 @@ test('filterYouthHouses filters by wilaya, region, query, and sorts by distance'
   assert.equal(sortedFromAlgiers[0].wilayaCode, '16');
   assert.ok((sortedFromAlgiers[0].distanceKm ?? 999) < 5);
 });
+
+test('clusterPointsByZoom aggregates dense markers at national zoom and splits at city zoom', () => {
+  const nationalNodes = clusterPointsByZoom(ALGERIA_YOUTH_HOUSES, 5);
+  assert.ok(nationalNodes.length < ALGERIA_YOUTH_HOUSES.length);
+  const totalCount = nationalNodes.reduce(
+    (sum, n) => sum + (n.type === 'cluster' ? n.count : 1),
+    0
+  );
+  assert.equal(totalCount, 69);
+
+  const cityNodes = clusterPointsByZoom(ALGERIA_YOUTH_HOUSES, 10);
+  assert.equal(cityNodes.length, 69);
+  assert.ok(cityNodes.every((n) => n.type === 'single'));
+});
+
+test('shouldShowSearchAreaButton detects meaningful pan distance beyond threshold', () => {
+  const algiers = { latitude: 36.7538, longitude: 3.0588 };
+  const nearby = { latitude: 36.758, longitude: 3.061 };
+  const blida = { latitude: 36.47, longitude: 2.8277 };
+
+  assert.equal(shouldShowSearchAreaButton(nearby, algiers, 3), false);
+  assert.equal(shouldShowSearchAreaButton(blida, algiers, 3), true);
+});
+
 

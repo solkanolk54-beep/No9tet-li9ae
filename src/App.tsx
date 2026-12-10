@@ -10,6 +10,7 @@ import {
   RefreshCw,
   Search,
   UserCheck,
+  UserPlus,
   Users,
 } from 'lucide-react';
 import type {
@@ -85,6 +86,7 @@ export default function App() {
   // OTP Auth + Deferred Action Queue
   const [otpModalState, setOtpModalState] = useState<{
     isOpen: boolean;
+    mode?: 'login' | 'register';
     reasonText?: string;
     onAuthed?: (user: PublicUser) => Promise<void>;
   }>({ isOpen: false });
@@ -175,9 +177,14 @@ export default function App() {
   }, [fetchYouthHouses]);
 
   const openAuthModal = useCallback(
-    (reasonText: string, onAuthed: (user: PublicUser) => Promise<void>) => {
+    (
+      reasonText: string,
+      onAuthed: (user: PublicUser) => Promise<void>,
+      mode: 'login' | 'register' = 'login'
+    ) => {
       setOtpModalState({
         isOpen: true,
+        mode,
         reasonText,
         onAuthed,
       });
@@ -331,14 +338,15 @@ export default function App() {
               مشاركاتي
             </button>
             {currentUser ? (
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="inline-flex min-h-[40px] items-center gap-1.5 px-1 text-[#52525B] hover:text-[#18181B] whitespace-nowrap shrink-0"
+              <span
+                className="inline-flex min-h-[40px] items-center gap-2 px-1 text-xs font-semibold text-[#18181B] whitespace-nowrap shrink-0"
+                title={`مسجل الدخول باسم ${currentUser.displayName}`}
               >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>خروج ({currentUser.displayName})</span>
-              </button>
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#18181B] text-[10px] font-bold text-white">
+                  {currentUser.avatarInitials}
+                </span>
+                <span>{currentUser.displayName}</span>
+              </span>
             ) : (
               <button
                 type="button"
@@ -352,8 +360,34 @@ export default function App() {
             )}
           </nav>
 
-          {/* Zone 3: Single Primary Action */}
+          {/* Zone 3: Registration / Logout & Primary Action */}
           <div className="flex items-center gap-2 shrink-0">
+            {currentUser ? (
+              <button
+                type="button"
+                onClick={handleLogout}
+                aria-label={`تسجيل الخروج (${currentUser.displayName})`}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E4DFD5] bg-white px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#18181B] transition-colors hover:bg-[#FAF8F5] whitespace-nowrap shrink-0"
+              >
+                <LogOut className="h-4 w-4 text-[#52525B]" aria-hidden="true" />
+                <span>تسجيل الخروج</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() =>
+                  openAuthModal(
+                    'أنشئ حسابك الجديد في نقطة لقاء بخطوة سريعة.',
+                    async () => undefined,
+                    'register'
+                  )
+                }
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E4DFD5] bg-white px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#18181B] transition-colors hover:bg-[#FAF8F5] whitespace-nowrap shrink-0"
+              >
+                <UserPlus className="h-4 w-4 text-[#C2410C]" aria-hidden="true" />
+                <span>التسجيل</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -365,7 +399,7 @@ export default function App() {
                 setIsPickingLocation(false);
                 setIsCreateModalOpen(true);
               }}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#C2410C] px-4 py-2 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-[#9A3412] whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#C2410C] px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-[#9A3412] whitespace-nowrap shrink-0"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>نقطة جديدة</span>
@@ -818,12 +852,14 @@ export default function App() {
 
             {/* Interactive Map Pane */}
             <section
-              className={`min-h-[460px] lg:col-span-7 xl:col-span-8 lg:min-h-[620px] ${
+              className={`h-[calc(100dvh-175px)] min-h-[460px] sm:min-h-[520px] lg:sticky lg:top-20 lg:col-span-7 xl:col-span-8 lg:h-[calc(100vh-112px)] lg:min-h-[540px] lg:max-h-[780px] ${
                 mobilePane === 'map' ? 'block' : 'hidden lg:block'
               }`}
             >
               <MapViewport
                 center={center}
+                radiusKm={radiusKm}
+                showRadiusCircle={activeTab === 'nearby'}
                 zoomRequest={zoomRequest}
                 fitAlgeriaSeq={fitAlgeriaSeq}
                 events={events}
@@ -842,10 +878,17 @@ export default function App() {
                 onCancelPickMode={() => setIsPickingLocation(false)}
                 onPickedCoordsChange={setPickedCoords}
                 onConfirmPickedLocation={handleConfirmPickedLocation}
-                onSelectEvent={(ev) => setSelectedEventId(ev.id)}
-                onSelectYouthHouse={(house) => setSelectedYouthHouseId(house.id)}
+                onSelectEvent={(ev) => {
+                  setSelectedEventId(ev ? ev.id : null);
+                  if (ev) setSelectedYouthHouseId(null);
+                }}
+                onSelectYouthHouse={(house) => {
+                  setSelectedYouthHouseId(house ? house.id : null);
+                  if (house) setSelectedEventId(null);
+                }}
                 onCreateAtYouthHouse={(house) => {
                   setSelectedYouthHouseId(house.id);
+                  setSelectedEventId(null);
                   setPickedCoords({ latitude: house.latitude, longitude: house.longitude });
                   setCreateInitialLabel(`${house.name} (${house.wilayaName})`);
                   setIsPickingLocation(false);
@@ -853,6 +896,7 @@ export default function App() {
                 }}
                 onOpenEventPage={(slug) => navigateTo(`/e/${encodeURIComponent(slug)}`)}
                 onCenterToMyLocation={handleCenterToMyLocation}
+                onSearchArea={(coords) => setCenter(coords)}
               />
             </section>
           </div>
@@ -876,6 +920,7 @@ export default function App() {
 
       <OtpAuthModal
         isOpen={otpModalState.isOpen}
+        initialMode={otpModalState.mode}
         reasonText={otpModalState.reasonText}
         onClose={() => setOtpModalState({ isOpen: false })}
         onAuthenticated={handleOtpCompleted}

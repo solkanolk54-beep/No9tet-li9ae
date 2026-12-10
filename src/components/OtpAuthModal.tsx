@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { KeyRound, Loader2, ShieldCheck, X } from 'lucide-react';
+import { KeyRound, Loader2, ShieldCheck, UserPlus, X } from 'lucide-react';
 import type { PublicUser } from '../shared/types';
 import { api, ApiError } from '../utils/api';
 
 interface OtpAuthModalProps {
   isOpen: boolean;
+  initialMode?: 'login' | 'register';
   reasonText?: string;
   onClose: () => void;
   onAuthenticated: (user: PublicUser) => void | Promise<void>;
@@ -12,10 +13,12 @@ interface OtpAuthModalProps {
 
 export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
   isOpen,
+  initialMode = 'login',
   reasonText,
   onClose,
   onAuthenticated,
 }) => {
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
   const [step, setStep] = useState<'identifier' | 'verify'>('identifier');
   const [identifier, setIdentifier] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -25,19 +28,28 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isOpen) {
+    if (isOpen) {
+      setMode(initialMode);
+    } else {
       setStep('identifier');
       setCode('');
       setDevHint(null);
       setError(null);
     }
-  }, [isOpen]);
+  }, [isOpen, initialMode]);
 
   if (!isOpen) return null;
+
+  const isRegister = mode === 'register';
 
   const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (isRegister && displayName.trim().length < 2) {
+      setError('أدخل اسمك المعروض (حرفان على الأقل) لإتمام التسجيل');
+      return;
+    }
 
     if (identifier.trim().length < 4) {
       setError('أدخل رقم جوالك أو بريدك الإلكتروني للمتابعة');
@@ -91,10 +103,12 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 id="otp-modal-title" className="text-xl font-bold text-[#18181B]">
-              التحقق السريع برمز OTP
+              {isRegister ? 'إنشاء حساب جديد' : 'التحقق السريع برمز OTP'}
             </h2>
             <p className="mt-1 text-sm text-[#52525B]">
-              {reasonText || 'سجّل دخولك بخطوة سريعة لاستكمال الإجراء فوراً دون فقدان مدخلاتك.'}
+              {isRegister
+                ? 'أنشئ حسابك في نقطة لقاء برقم هاتفك أو بريدك الإلكتروني خلال ثوانٍ.'
+                : reasonText || 'سجّل دخولك بخطوة سريعة لاستكمال الإجراء فوراً دون فقدان مدخلاتك.'}
             </p>
           </div>
           <button
@@ -107,6 +121,48 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
           </button>
         </div>
 
+        {/* Mode Switcher: Login vs Register */}
+        {step === 'identifier' && (
+          <div
+            role="tablist"
+            aria-label="نوع الحساب"
+            className="mt-4 grid grid-cols-2 gap-1 rounded-xl border border-[#E4DFD5] bg-[#FAF8F5] p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!isRegister}
+              onClick={() => {
+                setMode('login');
+                setError(null);
+              }}
+              className={`min-h-[38px] rounded-lg text-xs font-semibold transition-colors ${
+                !isRegister
+                  ? 'bg-white text-[#18181B] shadow-xs'
+                  : 'text-[#52525B] hover:text-[#18181B]'
+              }`}
+            >
+              تسجيل الدخول
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isRegister}
+              onClick={() => {
+                setMode('register');
+                setError(null);
+              }}
+              className={`min-h-[38px] rounded-lg text-xs font-semibold transition-colors ${
+                isRegister
+                  ? 'bg-white text-[#18181B] shadow-xs'
+                  : 'text-[#52525B] hover:text-[#18181B]'
+              }`}
+            >
+              حساب جديد
+            </button>
+          </div>
+        )}
+
         {error && (
           <div
             role="alert"
@@ -118,6 +174,21 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
 
         {step === 'identifier' ? (
           <form onSubmit={handleRequestOtp} className="mt-5 space-y-4">
+            <div>
+              <label htmlFor="otp-display-name" className="block text-sm font-medium text-[#18181B]">
+                {isRegister ? 'الاسم الكامل / المعروض' : 'الاسم المعروض للمشاركين (اختياري)'}
+              </label>
+              <input
+                id="otp-display-name"
+                type="text"
+                required={isRegister}
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                placeholder="مثال: أمين بن علي"
+                className="mt-1.5 w-full min-h-[44px] rounded-xl border border-[#E4DFD5] bg-[#FAF8F5] px-3.5 text-sm text-[#18181B] focus:border-[#C2410C] focus:bg-white focus:outline-none"
+              />
+            </div>
+
             <div>
               <label htmlFor="otp-identifier" className="block text-sm font-medium text-[#18181B]">
                 رقم الجوال أو البريد الإلكتروني
@@ -134,20 +205,6 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
               />
             </div>
 
-            <div>
-              <label htmlFor="otp-display-name" className="block text-sm font-medium text-[#18181B]">
-                الاسم المعروض للمشاركين (اختياري)
-              </label>
-              <input
-                id="otp-display-name"
-                type="text"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="مثال: أمين بن علي"
-                className="mt-1.5 w-full min-h-[44px] rounded-xl border border-[#E4DFD5] bg-[#FAF8F5] px-3.5 text-sm text-[#18181B] focus:border-[#C2410C] focus:bg-white focus:outline-none"
-              />
-            </div>
-
             <button
               type="submit"
               disabled={isLoading}
@@ -155,10 +212,12 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
             >
               {isLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : isRegister ? (
+                <UserPlus className="h-4 w-4" aria-hidden="true" />
               ) : (
                 <KeyRound className="h-4 w-4" aria-hidden="true" />
               )}
-              <span>إرسال رمز التحقق</span>
+              <span>{isRegister ? 'متابعة التسجيل وإرسال الرمز' : 'إرسال رمز التحقق'}</span>
             </button>
           </form>
         ) : (
@@ -220,7 +279,7 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
                 ) : (
                   <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                 )}
-                <span>تأكيد والمتابعة</span>
+                <span>{isRegister ? 'تأكيد التسجيل' : 'تأكيد والمتابعة'}</span>
               </button>
             </div>
           </form>

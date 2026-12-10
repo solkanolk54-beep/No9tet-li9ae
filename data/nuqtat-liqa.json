@@ -1,0 +1,238 @@
+{
+  "users": [
+    {
+      "id": "usr_seed_1",
+      "identifier": "amine@nuqtatliqa.dz",
+      "displayName": "أمين بن علي",
+      "avatarInitials": "أب",
+      "createdAt": "2026-12-05T17:06:53.358Z"
+    },
+    {
+      "id": "usr_seed_2",
+      "identifier": "sarah@nuqtatliqa.dz",
+      "displayName": "سارة بوزيدي",
+      "avatarInitials": "سب",
+      "createdAt": "2026-12-06T17:06:53.358Z"
+    },
+    {
+      "id": "usr_seed_3",
+      "identifier": "karim@nuqtatliqa.dz",
+      "displayName": "كريم منصوري",
+      "avatarInitials": "كم",
+      "createdAt": "2026-12-07T17:06:53.358Z"
+    },
+    {
+      "id": "usr_seed_4",
+      "identifier": "yasmine@nuqtatliqa.dz",
+      "displayName": "ياسمين بلقاسم",
+      "avatarInitials": "يب",
+      "createdAt": "2026-12-08T17:06:53.358Z"
+    },
+    {
+      "id": "usr_seed_5",
+      "identifier": "youcef@nuqtatliqa.dz",
+      "displayName": "يوسف مرابط",
+      "avatarInitials": "يم",
+      "createdAt": "2026-12-09T17:06:53.358Z"
+    },
+    {
+      "id": "usr_ab95fd2d-f57",
+      "identifier": "0661223344",
+      "displayName": "ياسين بن عمر",
+      "avatarInitials": "يب",
+      "createdAt": "2026-12-10T17:08:54.967Z"
+    },
+    {
+      "id": "usr_00f49790-24c",
+      "identifier": "0770112233",
+      "displayName": "سارة منصوري",
+      "avatarInitials": "سم",
+      "createdAt": "2026-12-10T17:18:44.150Z"
+    }
+  ],
+  "events": [
+    {
+      "id": "evt_seed_coffee",
+      "slug": "specialty-coffee-hydra-101",
+      "title": "جلسة قهوة مختصة وتعارف تقني",
+      "description": "تجمع ودي لعشاق القهوة والمطورين في العاصمة لتبادل التجارب حول مشاريع المنتجات الرقمية في أجواء هادئة.",
+      "category": "coffee",
+      "latitude": 36.7485,
+      "longitude": 3.0472,
+      "locationLabel": "حي حيدرة — قرب ساحة رياض الفتح",
+      "startsAt": "2026-12-10T20:06:53.358Z",
+      "maxAttendees": 8,
+      "goingCount": 3,
+      "reportCount": 0,
+      "isHidden": false,
+      "hostId": "usr_seed_1",
+      "hostName": "أمين بن علي",
+      "createdAt": "2026-12-10T15:06:53.358Z"
+    },
+    {
+      "id": "evt_seed_sports",
+      "slug": "sablettes-evening-run-202",
+      "title": "جري مسائي خفيف على كورنيش الصابلات",
+      "description": "مسافة 5 كم بوتيرة مريحة تناسب الجميع، مع استراحة شاي وإطلالة على خليج الجزائر بعد التمرين.",
+      "category": "sports",
+      "latitude": 36.7406,
+      "longitude": 3.0954,
+      "locationLabel": "منتزه الصابلات — الواجهة البحرية",
+      "startsAt": "2026-12-10T22:06:53.358Z",
+      "maxAttendees": 12,
+      "goingCount": 4,
+      "reportCount": 0,
+      "isHidden": false,
+      "hostId": "usr_seed_3",
+      "hostName": "كريم منصوري",
+      "createdAt": "2026-12-10T15:36:53.358Z"
+    },
+    {
+      "id": "evt_seed_culture",
+      "slug": "reading-club-hamma-303",
+      "title": "نادي قراءة: أدب المدن والعمارة",
+      "description": "مناقشة مفتوحة لكتاب الشهر وسط المساحات الخضراء، الحضور متاح للجميع.",
+      "category": "culture",
+      "latitude": 36.7478,
+      "longitude": 3.0762,
+      "locationLabel": "حديقة التجارب الحامة — الممشى الرئيسي",
+      "startsAt": "2026-12-11T15:06:53.358Z",
+      "maxAttendees": 4,
+      "goingCount": 4,
+      "reportCount": 0,
+      "isHidden": false,
+      "hostId": "usr_seed_2",
+      "hostName": "سارة بوزيدي",
+      "createdAt": "2026-12-10T16:06:53.358Z"
+    },
+    {
+      "id": "evt_seed_tech",
+      "slug": "ai-builders-meetup-algiers-404",
+      "title": "لقاء بناة التطبيقات والواجهات التفاعلية",
+      "description": "عروض سريعة مدتها 10 دقائق لمشاريع جانبية، ثم جلسة نقاش مفتوحة حول الأداء وتجربة المستخدم.",
+      "category": "tech",
+      "latitude": 36.7718,
+      "longitude": 3.0588,
+      "locationLabel": "الجزائر الوسطى — محيط البريد المركزي",
+      "startsAt": "2026-12-11T19:06:53.358Z",
+      "maxAttendees": 10,
+      "goingCount": 2,
+      "reportCount": 0,
+      "isHidden": false,
+      "hostId": "usr_seed_4",
+      "hostName": "ياسمين بلقاسم",
+      "createdAt": "2026-12-10T16:36:53.358Z"
+    },
+    {
+      "id": "evt_seed_outdoors",
+      "slug": "bainem-forest-sunset-walk-505",
+      "title": "مشي الغروب وتصوير فوتوغرافي",
+      "description": "جولة مشي لمدة ساعة بين المسارات الغابية مع توقف لالتقاط صور الغروب بالهاتف أو الكاميرا.",
+      "category": "outdoors",
+      "latitude": 36.7945,
+      "longitude": 2.9712,
+      "locationLabel": "غابة باينام — المسار العلوي",
+      "startsAt": "2026-12-11T22:06:53.358Z",
+      "maxAttendees": 6,
+      "goingCount": 2,
+      "reportCount": 0,
+      "isHidden": false,
+      "hostId": "usr_seed_5",
+      "hostName": "يوسف مرابط",
+      "createdAt": "2026-12-10T16:51:53.358Z"
+    }
+  ],
+  "rsvps": [
+    {
+      "eventId": "evt_seed_coffee",
+      "userId": "usr_seed_1",
+      "status": "going",
+      "rsvpAt": "2026-12-10T15:10:13.358Z"
+    },
+    {
+      "eventId": "evt_seed_coffee",
+      "userId": "usr_seed_2",
+      "status": "going",
+      "rsvpAt": "2026-12-10T15:18:33.358Z"
+    },
+    {
+      "eventId": "evt_seed_coffee",
+      "userId": "usr_seed_3",
+      "status": "going",
+      "rsvpAt": "2026-12-10T15:26:53.358Z"
+    },
+    {
+      "eventId": "evt_seed_sports",
+      "userId": "usr_seed_3",
+      "status": "going",
+      "rsvpAt": "2026-12-10T15:40:13.358Z"
+    },
+    {
+      "eventId": "evt_seed_sports",
+      "userId": "usr_seed_1",
+      "status": "going",
+      "rsvpAt": "2026-12-10T15:45:13.358Z"
+    },
+    {
+      "eventId": "evt_seed_sports",
+      "userId": "usr_seed_4",
+      "status": "going",
+      "rsvpAt": "2026-12-10T15:48:33.358Z"
+    },
+    {
+      "eventId": "evt_seed_sports",
+      "userId": "usr_seed_5",
+      "status": "going",
+      "rsvpAt": "2026-12-10T15:51:53.358Z"
+    },
+    {
+      "eventId": "evt_seed_culture",
+      "userId": "usr_seed_2",
+      "status": "going",
+      "rsvpAt": "2026-12-10T16:08:33.358Z"
+    },
+    {
+      "eventId": "evt_seed_culture",
+      "userId": "usr_seed_1",
+      "status": "going",
+      "rsvpAt": "2026-12-10T16:10:13.358Z"
+    },
+    {
+      "eventId": "evt_seed_culture",
+      "userId": "usr_seed_4",
+      "status": "going",
+      "rsvpAt": "2026-12-10T16:11:53.358Z"
+    },
+    {
+      "eventId": "evt_seed_culture",
+      "userId": "usr_seed_5",
+      "status": "going",
+      "rsvpAt": "2026-12-10T16:13:33.358Z"
+    },
+    {
+      "eventId": "evt_seed_tech",
+      "userId": "usr_seed_4",
+      "status": "going",
+      "rsvpAt": "2026-12-10T16:38:33.358Z"
+    },
+    {
+      "eventId": "evt_seed_tech",
+      "userId": "usr_seed_1",
+      "status": "going",
+      "rsvpAt": "2026-12-10T16:40:13.358Z"
+    },
+    {
+      "eventId": "evt_seed_outdoors",
+      "userId": "usr_seed_5",
+      "status": "going",
+      "rsvpAt": "2026-12-10T16:53:33.358Z"
+    },
+    {
+      "eventId": "evt_seed_outdoors",
+      "userId": "usr_seed_2",
+      "status": "going",
+      "rsvpAt": "2026-12-10T16:55:13.358Z"
+    }
+  ],
+  "reports": []
+}
