@@ -18,9 +18,13 @@ import {
   X,
 } from 'lucide-react';
 import type { EventItem, YouthHouse } from '../shared/types';
-import { REGION_LABELS } from '../data/youthHouses';
 import { CATEGORY_MAP, formatArabicDateTime } from '../utils/categories';
-import { buildGoogleMapsUrl, formatDistanceAr, roundCoord } from '../utils/geo';
+import {
+  buildGoogleMapsUrl,
+  formatDistanceAr,
+  haversineDistanceKm,
+  roundCoord,
+} from '../utils/geo';
 import { clusterPointsByZoom, shouldShowSearchAreaButton } from '../utils/mapCluster';
 
 type MapTheme = 'modern' | 'dark' | 'classic';
@@ -133,98 +137,6 @@ function createPreviewPinIcon(): L.DivIcon {
   });
   iconCache.set('preview', icon);
   return icon;
-}
-
-function buildYouthHousePopup(
-  house: YouthHouse,
-  onCreateAtYouthHouse: (h: YouthHouse) => void
-): HTMLElement {
-  const popupRoot = document.createElement('div');
-  popupRoot.className = 'min-w-[220px] space-y-1.5';
-
-  const kickerEl = document.createElement('p');
-  kickerEl.className = 'text-[11px] font-semibold text-[#1E3A8A]';
-  kickerEl.textContent = `ولاية ${house.wilayaCode} · ${house.wilayaName}`;
-  popupRoot.appendChild(kickerEl);
-
-  const titleEl = document.createElement('h4');
-  titleEl.className = 'text-sm font-bold text-[#18181B]';
-  titleEl.textContent = house.name;
-  popupRoot.appendChild(titleEl);
-
-  const addrEl = document.createElement('p');
-  addrEl.className = 'text-xs text-[#52525B]';
-  addrEl.textContent = house.address;
-  popupRoot.appendChild(addrEl);
-
-  const actEl = document.createElement('p');
-  actEl.className = 'text-[11px] text-[#71717A]';
-  actEl.textContent = house.activities.join(' · ');
-  popupRoot.appendChild(actEl);
-
-  const actionsRow = document.createElement('div');
-  actionsRow.className = 'mt-2 flex items-center gap-2';
-
-  const createBtn = document.createElement('button');
-  createBtn.type = 'button';
-  createBtn.className =
-    'flex-1 rounded-lg bg-[#1E3A8A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1E40AF]';
-  createBtn.textContent = 'أنشئ لقاءً هنا';
-  createBtn.addEventListener('click', (evt) => {
-    evt.stopPropagation();
-    onCreateAtYouthHouse(house);
-  });
-  actionsRow.appendChild(createBtn);
-
-  const mapsLink = document.createElement('a');
-  mapsLink.href = buildGoogleMapsUrl(house.latitude, house.longitude);
-  mapsLink.target = '_blank';
-  mapsLink.rel = 'noopener noreferrer';
-  mapsLink.className =
-    'rounded-lg border border-[#E4DFD5] px-2.5 py-1.5 text-xs font-medium text-[#18181B] hover:bg-[#F1EDE6]';
-  mapsLink.textContent = 'خرائط';
-  actionsRow.appendChild(mapsLink);
-
-  popupRoot.appendChild(actionsRow);
-  return popupRoot;
-}
-
-function buildEventPopup(
-  ev: EventItem,
-  onOpenEventPage: (slug: string) => void
-): HTMLElement {
-  const cat = CATEGORY_MAP[ev.category];
-  const popupRoot = document.createElement('div');
-  popupRoot.className = 'min-w-[205px] space-y-1.5';
-
-  const titleEl = document.createElement('h4');
-  titleEl.className = 'text-sm font-bold text-[#18181B]';
-  titleEl.textContent = ev.title;
-  popupRoot.appendChild(titleEl);
-
-  const metaEl = document.createElement('p');
-  metaEl.className = 'text-xs text-[#52525B]';
-  const distText = ev.distanceKm !== undefined ? ` · ${formatDistanceAr(ev.distanceKm)}` : '';
-  const capText = ev.maxAttendees ? `${ev.goingCount}/${ev.maxAttendees}` : `${ev.goingCount} مشارك`;
-  metaEl.textContent = `${cat?.label || ''} · ${capText}${distText}`;
-  popupRoot.appendChild(metaEl);
-
-  const timeEl = document.createElement('p');
-  timeEl.className = 'text-xs text-[#71717A]';
-  timeEl.textContent = formatArabicDateTime(ev.startsAt);
-  popupRoot.appendChild(timeEl);
-
-  const openBtn = document.createElement('button');
-  openBtn.type = 'button';
-  openBtn.className =
-    'mt-2 w-full rounded-lg bg-[#C2410C] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#9A3412]';
-  openBtn.textContent = 'عرض التفاصيل والانضمام';
-  openBtn.addEventListener('click', (evt) => {
-    evt.stopPropagation();
-    onOpenEventPage(ev.slug);
-  });
-  popupRoot.appendChild(openBtn);
-  return popupRoot;
 }
 
 const MapViewportInner: React.FC<MapViewportProps> = ({
@@ -343,7 +255,11 @@ const MapViewportInner: React.FC<MapViewportProps> = ({
     map.on('zoomend moveend', syncViewportState);
 
     map.on('click', (e: L.LeafletMouseEvent) => {
-      if (!isPickingRef.current) return;
+      if (!isPickingRef.current) {
+        callbacksRef.current.onSelectEvent(null);
+        callbacksRef.current.onSelectYouthHouse(null);
+        return;
+      }
       const lat = roundCoord(e.latlng.lat);
       const lng = roundCoord(e.latlng.lng);
       callbacksRef.current.onPickedCoordsChange({ latitude: lat, longitude: lng });
@@ -503,9 +419,6 @@ const MapViewportInner: React.FC<MapViewportProps> = ({
             icon: createYouthHouseMarkerIcon(isSelected),
             title: `${house.name} (${house.wilayaName})`,
           });
-          marker.bindPopup(() =>
-            buildYouthHousePopup(house, callbacksRef.current.onCreateAtYouthHouse)
-          );
           marker.on('click', (evt) => {
             L.DomEvent.stopPropagation(evt);
             callbacksRef.current.onSelectYouthHouse(house);
@@ -547,7 +460,6 @@ const MapViewportInner: React.FC<MapViewportProps> = ({
           icon: createCategoryMarkerIcon(color, isSelected),
           title: ev.title,
         });
-        marker.bindPopup(() => buildEventPopup(ev, callbacksRef.current.onOpenEventPage));
         marker.on('click', (evt) => {
           L.DomEvent.stopPropagation(evt);
           callbacksRef.current.onSelectEvent(ev);
@@ -630,6 +542,32 @@ const MapViewportInner: React.FC<MapViewportProps> = ({
     () => (selectedEventId ? events.find((e) => e.id === selectedEventId) || null : null),
     [events, selectedEventId]
   );
+
+  const selectedEventDistanceKm = useMemo(() => {
+    if (!selectedEvent) return undefined;
+    return (
+      selectedEvent.distanceKm ??
+      haversineDistanceKm(
+        center.latitude,
+        center.longitude,
+        selectedEvent.latitude,
+        selectedEvent.longitude
+      )
+    );
+  }, [selectedEvent, center.latitude, center.longitude]);
+
+  const selectedHouseDistanceKm = useMemo(() => {
+    if (!selectedHouse) return undefined;
+    return (
+      selectedHouse.distanceKm ??
+      haversineDistanceKm(
+        center.latitude,
+        center.longitude,
+        selectedHouse.latitude,
+        selectedHouse.longitude
+      )
+    );
+  }, [selectedHouse, center.latitude, center.longitude]);
 
   const themeClass =
     mapTheme === 'dark'
@@ -796,21 +734,26 @@ const MapViewportInner: React.FC<MapViewportProps> = ({
                 <div className="min-w-0">
                   <p className="text-[11px] font-semibold text-[#C2410C]">
                     {CATEGORY_MAP[selectedEvent.category]?.label}
-                    {selectedEvent.distanceKm !== undefined &&
-                      ` · ${formatDistanceAr(selectedEvent.distanceKm)}`}
+                    {selectedEventDistanceKm !== undefined &&
+                      ` · على بُعد ${formatDistanceAr(selectedEventDistanceKm)}`}
                   </p>
                   <h3 className="mt-0.5 truncate text-sm font-bold text-[#18181B]">
                     {selectedEvent.title}
                   </h3>
-                  <p className="mt-1 flex items-center gap-1.5 text-xs text-[#52525B]">
+                  {selectedEvent.description && (
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#52525B]">
+                      {selectedEvent.description}
+                    </p>
+                  )}
+                  <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#52525B]">
                     <Calendar className="h-3.5 w-3.5 shrink-0 text-[#71717A]" aria-hidden="true" />
-                    <span className="truncate">{formatArabicDateTime(selectedEvent.startsAt)}</span>
+                    <span>{formatArabicDateTime(selectedEvent.startsAt)}</span>
                     <span aria-hidden="true">·</span>
                     <Users className="h-3.5 w-3.5 shrink-0 text-[#71717A]" aria-hidden="true" />
                     <span className="tabular-nums">
                       {selectedEvent.maxAttendees
                         ? `${selectedEvent.goingCount}/${selectedEvent.maxAttendees}`
-                        : `${selectedEvent.goingCount}`}
+                        : `${selectedEvent.goingCount} مشارك`}
                     </span>
                   </p>
                 </div>
@@ -823,11 +766,11 @@ const MapViewportInner: React.FC<MapViewportProps> = ({
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
-              <div className="mt-2.5 flex items-center gap-2">
+              <div className="mt-3 flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => onOpenEventPage(selectedEvent.slug)}
-                  className="flex-1 min-h-[38px] rounded-xl bg-[#C2410C] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#9A3412]"
+                  className="flex-1 min-h-[42px] rounded-xl bg-[#C2410C] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#9A3412]"
                 >
                   التفاصيل والانضمام
                 </button>
@@ -835,7 +778,7 @@ const MapViewportInner: React.FC<MapViewportProps> = ({
                   href={buildGoogleMapsUrl(selectedEvent.latitude, selectedEvent.longitude)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[#E4DFD5] px-3 text-xs font-medium text-[#18181B] hover:bg-[#F1EDE6]"
+                  className="inline-flex min-h-[42px] items-center gap-1 rounded-xl border border-[#E4DFD5] px-3 text-xs font-medium text-[#18181B] hover:bg-[#F1EDE6]"
                 >
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>خرائط</span>
@@ -847,13 +790,19 @@ const MapViewportInner: React.FC<MapViewportProps> = ({
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-[11px] font-semibold text-[#1E3A8A]">
-                    ولاية {selectedHouse.wilayaCode} · {selectedHouse.wilayaName} ·{' '}
-                    {REGION_LABELS[selectedHouse.region]}
+                    ولاية {selectedHouse.wilayaCode} · {selectedHouse.wilayaName}
+                    {selectedHouseDistanceKm !== undefined &&
+                      ` · على بُعد ${formatDistanceAr(selectedHouseDistanceKm)}`}
                   </p>
                   <h3 className="mt-0.5 truncate text-sm font-bold text-[#18181B]">
                     {selectedHouse.name}
                   </h3>
                   <p className="mt-1 truncate text-xs text-[#52525B]">{selectedHouse.address}</p>
+                  {selectedHouse.activities.length > 0 && (
+                    <p className="mt-1 line-clamp-1 text-[11px] text-[#71717A]">
+                      الأنشطة: {selectedHouse.activities.slice(0, 3).join(' · ')}
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -864,11 +813,11 @@ const MapViewportInner: React.FC<MapViewportProps> = ({
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
-              <div className="mt-2.5 flex items-center gap-2">
+              <div className="mt-3 flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => onCreateAtYouthHouse(selectedHouse)}
-                  className="inline-flex flex-1 min-h-[38px] items-center justify-center gap-1 rounded-xl bg-[#1E3A8A] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#1E40AF]"
+                  className="inline-flex flex-1 min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#1E40AF]"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>أنشئ لقاءً هنا</span>
@@ -877,7 +826,7 @@ const MapViewportInner: React.FC<MapViewportProps> = ({
                   href={buildGoogleMapsUrl(selectedHouse.latitude, selectedHouse.longitude)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[#E4DFD5] px-3 text-xs font-medium text-[#18181B] hover:bg-[#F1EDE6]"
+                  className="inline-flex min-h-[42px] items-center gap-1 rounded-xl border border-[#E4DFD5] px-3 text-xs font-medium text-[#18181B] hover:bg-[#F1EDE6]"
                 >
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>خرائط</span>

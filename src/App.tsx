@@ -709,7 +709,7 @@ export default function App() {
                             {house.activities.join(' · ')}
                           </p>
 
-                          <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#F1EDE6] pt-2.5">
+                          <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#F1EDE6] pt-3">
                             <button
                               type="button"
                               onClick={() => {
@@ -723,7 +723,7 @@ export default function App() {
                                 });
                                 setMobilePane('map');
                               }}
-                              className="min-h-[36px] rounded-lg px-2.5 text-xs font-medium text-[#52525B] hover:bg-[#F1EDE6] hover:text-[#18181B]"
+                              className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-[#E4DFD5] bg-[#FAF8F5] px-3 text-xs font-medium text-[#18181B] transition-colors hover:bg-[#F1EDE6] whitespace-nowrap"
                             >
                               على الخريطة
                             </button>
@@ -739,7 +739,7 @@ export default function App() {
                                 setIsPickingLocation(false);
                                 setIsCreateModalOpen(true);
                               }}
-                              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-[#1E3A8A]/10 px-3 text-xs font-semibold text-[#1E3A8A] hover:bg-[#1E3A8A]/20"
+                              className="inline-flex min-h-[40px] flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#1E40AF] active:scale-[0.98] whitespace-nowrap"
                             >
                               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>أنشئ لقاءً هنا</span>

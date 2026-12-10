@@ -13,6 +13,7 @@ import type {
   RsvpResponse,
   RsvpStatus,
 } from '../src/shared/types';
+import { buildRealisticSeedSlot } from '../src/utils/categories';
 import {
   generateEventSlug,
   haversineDistanceKm,
@@ -92,7 +93,6 @@ function getInitials(name: string): string {
 
 function buildSeedData(): DatabaseSnapshot {
   const now = Date.now();
-  const hoursFromNow = (h: number) => new Date(now + h * 3600_000).toISOString();
 
   const users: StoredUser[] = [
     {
@@ -143,7 +143,7 @@ function buildSeedData(): DatabaseSnapshot {
       latitude: 36.7485,
       longitude: 3.0472,
       locationLabel: 'حي حيدرة — قرب ساحة رياض الفتح',
-      startsAt: hoursFromNow(3),
+      startsAt: buildRealisticSeedSlot(0, 17, 30, now),
       maxAttendees: 8,
       goingCount: 3,
       reportCount: 0,
@@ -162,7 +162,7 @@ function buildSeedData(): DatabaseSnapshot {
       latitude: 36.7406,
       longitude: 3.0954,
       locationLabel: 'منتزه الصابلات — الواجهة البحرية',
-      startsAt: hoursFromNow(5),
+      startsAt: buildRealisticSeedSlot(1, 18, 0, now),
       maxAttendees: 12,
       goingCount: 4,
       reportCount: 0,
@@ -181,7 +181,7 @@ function buildSeedData(): DatabaseSnapshot {
       latitude: 36.7478,
       longitude: 3.0762,
       locationLabel: 'حديقة التجارب الحامة — الممشى الرئيسي',
-      startsAt: hoursFromNow(22),
+      startsAt: buildRealisticSeedSlot(1, 10, 30, now),
       maxAttendees: 4,
       goingCount: 4,
       reportCount: 0,
@@ -200,7 +200,7 @@ function buildSeedData(): DatabaseSnapshot {
       latitude: 36.7718,
       longitude: 3.0588,
       locationLabel: 'الجزائر الوسطى — محيط البريد المركزي',
-      startsAt: hoursFromNow(26),
+      startsAt: buildRealisticSeedSlot(2, 19, 0, now),
       maxAttendees: 10,
       goingCount: 2,
       reportCount: 0,
@@ -219,7 +219,7 @@ function buildSeedData(): DatabaseSnapshot {
       latitude: 36.7945,
       longitude: 2.9712,
       locationLabel: 'غابة باينام — المسار العلوي',
-      startsAt: hoursFromNow(29),
+      startsAt: buildRealisticSeedSlot(3, 16, 30, now),
       maxAttendees: 6,
       goingCount: 2,
       reportCount: 0,

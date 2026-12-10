@@ -8,7 +8,8 @@ import {
 } from './geo';
 import { computeOptimisticRsvp } from './rsvpOptimistic';
 import { ALGERIA_YOUTH_HOUSES, filterYouthHouses } from '../data/youthHouses';
-import { clusterPointsByZoom, shouldShowSearchAreaButton } from './mapCluster';
+import { shouldShowSearchAreaButton, clusterPointsByZoom } from './mapCluster';
+import { buildRealisticSeedSlot, formatArabicDateTime } from './categories';
 
 test('roundCoord rounds coordinates to 6 decimal places', () => {
   assert.equal(roundCoord(36.75381289), 36.753813);
@@ -139,6 +140,43 @@ test('shouldShowSearchAreaButton detects meaningful pan distance beyond threshol
 
   assert.equal(shouldShowSearchAreaButton(nearby, algiers, 3), false);
   assert.equal(shouldShowSearchAreaButton(blida, algiers, 3), true);
+});
+
+test('buildRealisticSeedSlot generates clean half-hour future slots in Algeria time', () => {
+  // 2026-12-10 14:15 Algeria (UTC+1) = 13:15 UTC
+  const nowAfternoon = Date.UTC(2026, 11, 10, 13, 15, 0);
+  const slotToday = buildRealisticSeedSlot(0, 17, 30, nowAfternoon);
+  assert.equal(slotToday, '2026-12-10T16:30:00.000Z');
+
+  // If today's 17:30 Algeria has already passed (e.g. 20:00 Algeria = 19:00 UTC), rolls forward 24h
+  const nowLate = Date.UTC(2026, 11, 10, 19, 0, 0);
+  const rolledSlot = buildRealisticSeedSlot(0, 17, 30, nowLate);
+  assert.equal(rolledSlot, '2026-12-11T16:30:00.000Z');
+  assert.ok(Date.parse(rolledSlot) > nowLate);
+
+  // Minute is strictly 00 or 30, seconds strictly 00
+  const tomorrowMorning = new Date(buildRealisticSeedSlot(1, 10, 0, nowLate));
+  assert.ok(tomorrowMorning.getUTCMinutes() === 0 || tomorrowMorning.getUTCMinutes() === 30);
+  assert.equal(tomorrowMorning.getUTCSeconds(), 0);
+});
+
+test('formatArabicDateTime formats today, tomorrow, and future dates in Algeria time', () => {
+  const nowMs = Date.UTC(2026, 11, 10, 11, 0, 0); // 12:00 Algeria on Dec 10
+  const todayEvening = '2026-12-10T16:30:00.000Z'; // 17:30 Algeria
+  const tomorrowEvening = '2026-12-11T17:00:00.000Z'; // 18:00 Algeria
+  const threeDaysOut = '2026-12-13T15:30:00.000Z'; // 16:30 Algeria
+
+  const todayFormatted = formatArabicDateTime(todayEvening, nowMs);
+  assert.ok(todayFormatted.startsWith('اليوم · '), `Expected اليوم prefix, got ${todayFormatted}`);
+  assert.ok(todayFormatted.includes(':30'), `Expected :30 in ${todayFormatted}`);
+
+  const tomorrowFormatted = formatArabicDateTime(tomorrowEvening, nowMs);
+  assert.ok(tomorrowFormatted.startsWith('غداً · '), `Expected غداً prefix, got ${tomorrowFormatted}`);
+  assert.ok(tomorrowFormatted.includes(':00'), `Expected :00 in ${tomorrowFormatted}`);
+
+  const futureFormatted = formatArabicDateTime(threeDaysOut, nowMs);
+  assert.ok(!futureFormatted.startsWith('اليوم') && !futureFormatted.startsWith('غداً'));
+  assert.ok(futureFormatted.includes('·'));
 });
 
 
