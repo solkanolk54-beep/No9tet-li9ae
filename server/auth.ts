@@ -59,19 +59,35 @@ export function verifySessionToken(token: string | undefined): { userId: string 
   }
 }
 
-export function setSessionCookie(res: Response, userId: string): void {
+function isHttpsRequest(req?: Request): boolean {
+  if (!req) return false;
+  if (req.secure) return true;
+  const proto = req.get('x-forwarded-proto');
+  if (proto) {
+    return proto.split(',')[0].trim().toLowerCase() === 'https';
+  }
+  return false;
+}
+
+export function setSessionCookie(res: Response, userId: string, req?: Request): void {
   const token = createSessionToken(userId);
   const maxAge = Math.floor(SESSION_TTL_MS / 1000);
+  const attrs = isHttpsRequest(req)
+    ? 'HttpOnly; Secure; SameSite=None; Partitioned'
+    : 'HttpOnly; SameSite=Lax';
   res.setHeader(
     'Set-Cookie',
-    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=None; Partitioned`
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; Max-Age=${maxAge}; ${attrs}`
   );
 }
 
-export function clearSessionCookie(res: Response): void {
+export function clearSessionCookie(res: Response, req?: Request): void {
+  const attrs = isHttpsRequest(req)
+    ? 'HttpOnly; Secure; SameSite=None; Partitioned'
+    : 'HttpOnly; SameSite=Lax';
   res.setHeader(
     'Set-Cookie',
-    `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None; Partitioned`
+    `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; ${attrs}`
   );
 }
 
@@ -87,7 +103,11 @@ export class OtpManager {
   private challenges = new Map<string, OtpChallenge>();
 
   normalizeIdentifier(raw: string): string {
-    return raw.trim().toLowerCase();
+    const asciiDigits = raw
+      .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+      .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+    const trimmed = asciiDigits.trim().toLowerCase();
+    return trimmed.includes('@') ? trimmed : trimmed.replace(/\s+/g, '');
   }
 
   issue(rawIdentifier: string, displayName?: string): { identifier: string; code: string; expiresInSeconds: number } {
@@ -206,7 +226,8 @@ export function verifyCsrfProtection(req: Request, res: Response, next: NextFunc
 
   const origin = req.get('origin');
   const forwardedHost = req.get('x-forwarded-host');
-  const host = forwardedHost || req.get('host');
+  const rawHost = forwardedHost || req.get('host');
+  const host = rawHost ? rawHost.split(',')[0].trim() : '';
   if (origin && host) {
     try {
       const originHost = new URL(origin).host;

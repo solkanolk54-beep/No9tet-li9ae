@@ -91,7 +91,7 @@ export function createApiApp(options: AppOptions = {}) {
 
     const challenge = otpManager.issue(identifier, displayName);
     const shouldExposeHint =
-      options.exposeDevOtpHint ?? process.env.NODE_ENV !== 'production';
+      options.exposeDevOtpHint ?? process.env.OTP_DELIVERY_MODE !== 'external';
 
     res.json({
       ok: true,
@@ -127,7 +127,7 @@ export function createApiApp(options: AppOptions = {}) {
       result.identifier,
       displayName?.trim() || result.displayName
     );
-    setSessionCookie(res, user.id);
+    setSessionCookie(res, user.id, req);
     res.json({ user });
   });
 
@@ -139,8 +139,8 @@ export function createApiApp(options: AppOptions = {}) {
     res.json({ authenticated: true, user: req.currentUser });
   });
 
-  app.post('/api/auth/logout', (_req: Request, res: Response) => {
-    clearSessionCookie(res);
+  app.post('/api/auth/logout', (req: Request, res: Response) => {
+    clearSessionCookie(res, req);
     res.json({ ok: true });
   });
 
@@ -303,6 +303,38 @@ export function createApiApp(options: AppOptions = {}) {
       }
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'تعذر إرسال البلاغ' });
     }
+  });
+
+  // Ensure unknown /api/* routes and middleware errors always return JSON instead of HTML
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({
+      error: 'API_NOT_FOUND',
+      message: 'نقطة الاتصال المطلوبة غير موجودة',
+    });
+  });
+
+  app.use('/api', (err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (res.headersSent) return;
+    if (err instanceof DomainError) {
+      res.status(err.status).json({ error: err.code, message: err.message });
+      return;
+    }
+    const status =
+      typeof (err as { status?: unknown })?.status === 'number'
+        ? (err as { status: number }).status
+        : 500;
+    if (status === 400 || status === 413) {
+      res.status(status).json({
+        error: 'BAD_REQUEST',
+        message: 'تعذر قراءة بيانات الطلب، تأكد من المدخلات وأعد المحاولة',
+      });
+      return;
+    }
+    console.error('Unhandled /api error:', err);
+    res.status(500).json({
+      error: 'INTERNAL_ERROR',
+      message: 'حدث خطأ مؤقت في الخادم، يرجى المحاولة مرة أخرى',
+    });
   });
 
   return { app, store, otpManager };

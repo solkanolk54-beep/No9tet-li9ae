@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type {
   CreateEventPayload,
@@ -256,30 +257,66 @@ export class EventPlatformStore {
   private eventLocks = new Map<string, Promise<void>>();
   public readonly spatialCache = new VersionedSpatialCache(60_000);
 
+  private activePersistPath?: string;
+
   constructor(private readonly persistPath?: string) {
-    if (persistPath && fs.existsSync(persistPath)) {
-      try {
-        const raw = fs.readFileSync(persistPath, 'utf8');
-        this.data = JSON.parse(raw) as DatabaseSnapshot;
-      } catch {
-        this.data = buildSeedData();
-        this.flush();
+    this.activePersistPath = persistPath;
+    const candidatePaths = persistPath
+      ? [persistPath, path.join(os.tmpdir(), path.basename(persistPath))]
+      : [];
+
+    let loadedData: DatabaseSnapshot | null = null;
+    for (const candidate of candidatePaths) {
+      if (fs.existsSync(candidate)) {
+        try {
+          const raw = fs.readFileSync(candidate, 'utf8');
+          loadedData = JSON.parse(raw) as DatabaseSnapshot;
+          this.activePersistPath = candidate;
+          break;
+        } catch {
+          // Try next candidate or seed fresh
+        }
       }
+    }
+
+    if (loadedData) {
+      this.data = loadedData;
     } else {
       this.data = buildSeedData();
       this.flush();
     }
   }
 
-  private flush(): void {
-    if (!this.persistPath) return;
-    const dir = path.dirname(this.persistPath);
+  private writeSnapshotFile(targetPath: string): void {
+    const dir = path.dirname(targetPath);
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
     }
-    const tmpPath = `${this.persistPath}.tmp`;
+    const tmpPath = `${targetPath}.tmp`;
     fs.writeFileSync(tmpPath, JSON.stringify(this.data, null, 2), 'utf8');
-    fs.renameSync(tmpPath, this.persistPath);
+    fs.renameSync(tmpPath, targetPath);
+  }
+
+  private flush(): void {
+    if (!this.activePersistPath) return;
+    try {
+      this.writeSnapshotFile(this.activePersistPath);
+    } catch (err) {
+      const fallbackPath = path.join(os.tmpdir(), path.basename(this.activePersistPath));
+      if (this.activePersistPath !== fallbackPath) {
+        try {
+          this.writeSnapshotFile(fallbackPath);
+          this.activePersistPath = fallbackPath;
+          return;
+        } catch (fallbackErr) {
+          console.warn('Persist fallback failed, running in memory:', fallbackErr);
+          this.activePersistPath = undefined;
+          return;
+        }
+      }
+      console.warn('Persist write failed, running in memory:', err);
+      this.activePersistPath = undefined;
+    }
   }
 
   /**

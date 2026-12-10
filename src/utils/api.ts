@@ -21,6 +21,30 @@ export class ApiError extends Error {
   }
 }
 
+async function performFetch(url: string, init: RequestInit): Promise<Response> {
+  try {
+    const res = await fetch(url, init);
+    if (res.status === 502 || res.status === 503 || res.status === 504) {
+      await new Promise((r) => setTimeout(r, 350));
+      return await fetch(url, init);
+    }
+    return res;
+  } catch (err) {
+    await new Promise((r) => setTimeout(r, 350));
+    try {
+      return await fetch(url, init);
+    } catch {
+      throw new ApiError(
+        0,
+        'NETWORK_ERROR',
+        err instanceof Error && err.message
+          ? 'تعذر الاتصال بالخادم، تحقق من اتصال الإنترنت وأعد المحاولة'
+          : 'تعذر الاتصال بالخادم'
+      );
+    }
+  }
+}
+
 async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
   const method = (init.method || 'GET').toUpperCase();
   const headers = new Headers(init.headers);
@@ -31,18 +55,34 @@ async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
     headers.set('X-Requested-With', 'XMLHttpRequest');
   }
 
-  const res = await fetch(url, {
+  const res = await performFetch(url, {
     ...init,
     credentials: 'include',
     headers,
   });
 
-  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  const rawText = await res.text().catch(() => '');
+  let data: Record<string, unknown> = {};
+  if (rawText) {
+    try {
+      const parsed = JSON.parse(rawText);
+      if (parsed && typeof parsed === 'object') {
+        data = parsed as Record<string, unknown>;
+      }
+    } catch {
+      data = {};
+    }
+  }
+
   if (!res.ok) {
+    const fallbackMessage =
+      res.status >= 500
+        ? `الخدمة غير متاحة مؤقتاً (${res.status})، يرجى إعادة المحاولة`
+        : `تعذر إتمام الطلب (${res.status})`;
     throw new ApiError(
       res.status,
       typeof data.error === 'string' ? data.error : 'API_ERROR',
-      typeof data.message === 'string' ? data.message : 'تعذر إتمام الطلب'
+      typeof data.message === 'string' ? data.message : fallbackMessage
     );
   }
 

@@ -258,6 +258,108 @@ test('Express API enforces HttpOnly OTP auth, ignores spoofed user_id, and prote
     assert.equal(yhAbiodhBody.youthHouses.length, 1);
     assert.equal(yhAbiodhBody.youthHouses[0].wilayaName, 'الأبيض سيدي الشيخ');
   } finally {
+    server.closeAllConnections?.();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test('Auth works in NODE_ENV=production, adapts cookies for HTTPS proxies, normalizes Arabic digits, and always returns JSON errors', async () => {
+  const prevEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  // Unwritable primary path tests fallback to tmpdir without crashing signup
+  const store = new EventPlatformStore('/dev/null/invalid-nuqtat-dir/test-store.json');
+  const { app } = createApiApp({ store });
+
+  const server = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+
+  try {
+    const port = (server.address() as AddressInfo).port;
+    const baseUrl = `http://127.0.0.1:${port}`;
+
+    // 1. Register user with email in NODE_ENV=production
+    const regReq = await fetch(`${baseUrl}/api/auth/request-otp`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      body: JSON.stringify({
+        identifier: 'solkanolk54@gmail.com',
+        displayName: 'صلاح الدين',
+      }),
+    });
+    assert.equal(regReq.status, 200);
+    const regOtp = (await regReq.json()) as { devOtpHint?: string };
+    assert.match(regOtp.devOtpHint || '', /^\d{6}$/);
+
+    // Simulate HTTPS proxy header to verify Secure; SameSite=None; Partitioned
+    const verifyRes = await fetch(`${baseUrl}/api/auth/verify-otp`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-Forwarded-Proto': 'https',
+      },
+      body: JSON.stringify({
+        identifier: 'solkanolk54@gmail.com',
+        code: regOtp.devOtpHint,
+        displayName: 'صلاح الدين',
+      }),
+    });
+    assert.equal(verifyRes.status, 200);
+    const verifyJson = (await verifyRes.json()) as { user: { displayName: string } };
+    assert.equal(verifyJson.user.displayName, 'صلاح الدين');
+    const httpsCookie = verifyRes.headers.get('set-cookie') || '';
+    assert.ok(httpsCookie.includes('HttpOnly'));
+    assert.ok(httpsCookie.includes('Secure'));
+    assert.ok(httpsCookie.includes('SameSite=None'));
+
+    const cookiePair = httpsCookie.split(';')[0];
+
+    // 2. Verify /api/auth/me returns signed-in user, then logout clears session
+    const meRes = await fetch(`${baseUrl}/api/auth/me`, {
+      headers: { Cookie: cookiePair },
+    });
+    assert.equal(meRes.status, 200);
+    const meJson = (await meRes.json()) as { authenticated: boolean; user: { displayName: string } };
+    assert.equal(meJson.authenticated, true);
+    assert.equal(meJson.user.displayName, 'صلاح الدين');
+
+    const logoutRes = await fetch(`${baseUrl}/api/auth/logout`, {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'XMLHttpRequest', Cookie: cookiePair },
+    });
+    assert.equal(logoutRes.status, 200);
+
+    // 3. Arabic-Indic phone digits normalize cleanly
+    const arReq = await fetch(`${baseUrl}/api/auth/request-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      body: JSON.stringify({ identifier: '٠٥٥٠ ١٢ ٣٤ ٥٦' }),
+    });
+    assert.equal(arReq.status, 200);
+    const arJson = (await arReq.json()) as { identifier: string; devOtpHint: string };
+    assert.equal(arJson.identifier, '0550123456');
+
+    // 4. Malformed JSON & unknown /api/* route return JSON (never HTML)
+    const badJsonRes = await fetch(`${baseUrl}/api/auth/request-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      body: '{bad json',
+    });
+    assert.equal(badJsonRes.status, 400);
+    const badJsonBody = (await badJsonRes.json()) as { error: string; message: string };
+    assert.equal(badJsonBody.error, 'BAD_REQUEST');
+
+    const notFoundRes = await fetch(`${baseUrl}/api/does-not-exist`);
+    assert.equal(notFoundRes.status, 404);
+    const notFoundBody = (await notFoundRes.json()) as { error: string };
+    assert.equal(notFoundBody.error, 'API_NOT_FOUND');
+  } finally {
+    process.env.NODE_ENV = prevEnv;
+    server.closeAllConnections?.();
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });

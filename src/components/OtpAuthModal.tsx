@@ -11,6 +11,14 @@ interface OtpAuthModalProps {
   onAuthenticated: (user: PublicUser) => void | Promise<void>;
 }
 
+function normalizeInputIdentifier(raw: string): string {
+  const ascii = raw
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+  const trimmed = ascii.trim();
+  return trimmed.includes('@') ? trimmed : trimmed.replace(/\s+/g, '');
+}
+
 export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
   isOpen,
   initialMode = 'login',
@@ -30,11 +38,15 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setMode(initialMode);
+      setStep('identifier');
+      setError(null);
+      setIsLoading(false);
     } else {
       setStep('identifier');
       setCode('');
       setDevHint(null);
       setError(null);
+      setIsLoading(false);
     }
   }, [isOpen, initialMode]);
 
@@ -46,20 +58,30 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
     e.preventDefault();
     setError(null);
 
-    if (isRegister && displayName.trim().length < 2) {
+    const cleanName = displayName.trim();
+    const cleanIdentifier = normalizeInputIdentifier(identifier);
+
+    if (isRegister && cleanName.length < 2) {
       setError('أدخل اسمك المعروض (حرفان على الأقل) لإتمام التسجيل');
       return;
     }
 
-    if (identifier.trim().length < 4) {
+    if (cleanIdentifier.length < 4) {
       setError('أدخل رقم جوالك أو بريدك الإلكتروني للمتابعة');
       return;
     }
 
     setIsLoading(true);
     try {
-      const res = await api.requestOtp(identifier.trim(), displayName.trim() || undefined);
-      setDevHint(res.devOtpHint || null);
+      const res = await api.requestOtp(cleanIdentifier, cleanName || undefined);
+      setIdentifier(res.identifier || cleanIdentifier);
+      const hint = res.devOtpHint || null;
+      setDevHint(hint);
+      if (hint) {
+        setCode(hint);
+      } else {
+        setCode('');
+      }
       setStep('verify');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'تعذر إرسال رمز التحقق');
@@ -77,10 +99,11 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
       return;
     }
 
+    const cleanIdentifier = normalizeInputIdentifier(identifier);
     setIsLoading(true);
     try {
       const res = await api.verifyOtp(
-        identifier.trim(),
+        cleanIdentifier,
         code.trim(),
         displayName.trim() || undefined
       );
@@ -223,18 +246,21 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
         ) : (
           <form onSubmit={handleVerifyOtp} className="mt-5 space-y-4">
             <div className="rounded-xl border border-[#E4DFD5] bg-[#FAF8F5] p-3 text-xs text-[#52525B]">
-              تم إرسال رمز من 6 أرقام إلى <span className="font-mono text-[#18181B]">{identifier}</span>
+              تم تجهيز رمز التحقق للحساب{' '}
+              <span className="font-mono text-[#18181B]" dir="ltr">
+                {identifier}
+              </span>
               {devHint && (
                 <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#E4DFD5] pt-2">
                   <span>
-                    رمز المعاينة: <strong className="font-mono text-[#C2410C]">{devHint}</strong>
+                    الرمز الفوري: <strong className="font-mono text-[#C2410C]">{devHint}</strong>
                   </span>
                   <button
                     type="button"
                     onClick={() => setCode(devHint)}
                     className="text-xs font-semibold text-[#C2410C] underline hover:text-[#9A3412]"
                   >
-                    تعبئة تلقائية
+                    إعادة تعبئة
                   </button>
                 </div>
               )}

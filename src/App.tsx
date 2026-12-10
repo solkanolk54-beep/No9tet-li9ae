@@ -489,7 +489,17 @@ export default function App() {
 
             <div className="flex items-center gap-2">
               <InstallPwaButton />
-              {!currentUser && (
+              {currentUser ? (
+                <span
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#E4DFD5] bg-white px-2.5 text-xs font-semibold text-[#18181B]"
+                  title={`مسجل الدخول باسم ${currentUser.displayName}`}
+                >
+                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-[#18181B] text-[10px] font-bold text-white">
+                    {currentUser.avatarInitials}
+                  </span>
+                  <span className="max-w-[110px] truncate">{currentUser.displayName}</span>
+                </span>
+              ) : (
                 <button
                   type="button"
                   onClick={() =>
