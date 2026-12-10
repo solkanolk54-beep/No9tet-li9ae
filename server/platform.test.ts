@@ -363,3 +363,95 @@ test('Auth works in NODE_ENV=production, adapts cookies for HTTPS proxies, norma
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
+
+test('Stateless challengeToken and session cookie work across separate serverless Lambda instances', async () => {
+  const prevDeployment = process.env.VERCEL_DEPLOYMENT_ID;
+  const prevProject = process.env.VERCEL_PROJECT_ID;
+  process.env.VERCEL_DEPLOYMENT_ID = 'dpl_test_12345';
+  process.env.VERCEL_PROJECT_ID = 'prj_test_67890';
+
+  // Lambda Instance A issues OTP
+  const appA = createApiApp({ store: new EventPlatformStore() }).app;
+  // Lambda Instance B verifies OTP (fresh in-memory store & OtpManager!)
+  const appB = createApiApp({ store: new EventPlatformStore() }).app;
+  // Lambda Instance C checks /api/auth/me (fresh store without user record on disk!)
+  const appC = createApiApp({ store: new EventPlatformStore() }).app;
+
+  const sA = await new Promise<ReturnType<typeof appA.listen>>((r) => {
+    const s = appA.listen(0, '127.0.0.1', () => r(s));
+  });
+  const sB = await new Promise<ReturnType<typeof appB.listen>>((r) => {
+    const s = appB.listen(0, '127.0.0.1', () => r(s));
+  });
+  const sC = await new Promise<ReturnType<typeof appC.listen>>((r) => {
+    const s = appC.listen(0, '127.0.0.1', () => r(s));
+  });
+
+  try {
+    const urlA = `http://127.0.0.1:${(sA.address() as AddressInfo).port}`;
+    const urlB = `http://127.0.0.1:${(sB.address() as AddressInfo).port}`;
+    const urlC = `http://127.0.0.1:${(sC.address() as AddressInfo).port}`;
+
+    const otpRes = await fetch(`${urlA}/api/auth/request-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      body: JSON.stringify({ identifier: 'solkanolk54@gmail.com', displayName: 'صلاح الدين' }),
+    });
+    assert.equal(otpRes.status, 200);
+    const otpJson = (await otpRes.json()) as { devOtpHint: string; challengeToken: string };
+    assert.ok(otpJson.challengeToken);
+
+    const verifyRes = await fetch(`${urlB}/api/auth/verify-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      body: JSON.stringify({
+        identifier: 'solkanolk54@gmail.com',
+        code: otpJson.devOtpHint,
+        displayName: 'صلاح الدين',
+        challengeToken: otpJson.challengeToken,
+      }),
+    });
+    assert.equal(verifyRes.status, 200);
+    const cookiePair = (verifyRes.headers.get('set-cookie') || '').split(';')[0];
+
+    const meRes = await fetch(`${urlC}/api/auth/me`, {
+      headers: { Cookie: cookiePair },
+    });
+    assert.equal(meRes.status, 200);
+    const meJson = (await meRes.json()) as { authenticated: boolean; user: { displayName: string } };
+    assert.equal(meJson.authenticated, true);
+    assert.equal(meJson.user.displayName, 'صلاح الدين');
+  } finally {
+    process.env.VERCEL_DEPLOYMENT_ID = prevDeployment;
+    process.env.VERCEL_PROJECT_ID = prevProject;
+    sA.closeAllConnections?.();
+    sB.closeAllConnections?.();
+    sC.closeAllConnections?.();
+    await Promise.all([
+      new Promise<void>((r) => sA.close(() => r())),
+      new Promise<void>((r) => sB.close(() => r())),
+      new Promise<void>((r) => sC.close(() => r())),
+    ]);
+  }
+});
+
+test('localFallbackApi handles static-hosting auth, nearby search, and logout cleanly', async () => {
+  const { localFallbackApi } = await import('../src/utils/localFallback');
+  const otp = localFallbackApi.requestOtp('solkanolk54@gmail.com', 'صلاح الدين');
+  assert.match(otp.devOtpHint, /^\d{6}$/);
+
+  const verified = localFallbackApi.verifyOtp('solkanolk54@gmail.com', otp.devOtpHint, 'صلاح الدين');
+  assert.equal(verified.user.displayName, 'صلاح الدين');
+  assert.equal(localFallbackApi.getMe().user?.displayName, 'صلاح الدين');
+
+  const nearby = localFallbackApi.getNearbyEvents({
+    latitude: 36.7538,
+    longitude: 3.0588,
+    radiusKm: 25,
+    category: 'all',
+  });
+  assert.equal(nearby.events.length, 5);
+
+  localFallbackApi.logout();
+  assert.equal(localFallbackApi.getMe().user, null);
+});

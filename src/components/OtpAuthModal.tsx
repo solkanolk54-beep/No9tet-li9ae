@@ -31,6 +31,7 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
   const [identifier, setIdentifier] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [code, setCode] = useState('');
+  const [challengeToken, setChallengeToken] = useState<string | null>(null);
   const [devHint, setDevHint] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,11 +40,13 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
     if (isOpen) {
       setMode(initialMode);
       setStep('identifier');
+      setChallengeToken(null);
       setError(null);
       setIsLoading(false);
     } else {
       setStep('identifier');
       setCode('');
+      setChallengeToken(null);
       setDevHint(null);
       setError(null);
       setIsLoading(false);
@@ -75,6 +78,7 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
     try {
       const res = await api.requestOtp(cleanIdentifier, cleanName || undefined);
       setIdentifier(res.identifier || cleanIdentifier);
+      setChallengeToken(res.challengeToken || null);
       const hint = res.devOtpHint || null;
       setDevHint(hint);
       if (hint) {
@@ -105,7 +109,8 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
       const res = await api.verifyOtp(
         cleanIdentifier,
         code.trim(),
-        displayName.trim() || undefined
+        displayName.trim() || undefined,
+        challengeToken || undefined
       );
       await onAuthenticated(res.user);
     } catch (err) {

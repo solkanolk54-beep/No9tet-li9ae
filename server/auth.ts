@@ -11,15 +11,33 @@ function getSessionSecret(): string {
   if (process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16) {
     return process.env.SESSION_SECRET;
   }
+  if (process.env.VERCEL_DEPLOYMENT_ID) {
+    return crypto
+      .createHmac('sha256', process.env.VERCEL_PROJECT_ID || 'nuqtat-liqa-vercel')
+      .update(process.env.VERCEL_DEPLOYMENT_ID)
+      .digest('hex');
+  }
   if (!fallbackSecret) {
     fallbackSecret = crypto.randomBytes(32).toString('hex');
   }
   return fallbackSecret;
 }
 
-export function createSessionToken(userId: string): string {
+export function createSessionToken(
+  userId: string,
+  displayName?: string,
+  avatarInitials?: string
+): string {
   const exp = Date.now() + SESSION_TTL_MS;
-  const payload = Buffer.from(JSON.stringify({ uid: userId, exp }), 'utf8').toString('base64url');
+  const payload = Buffer.from(
+    JSON.stringify({
+      uid: userId,
+      ...(displayName ? { dn: displayName } : {}),
+      ...(avatarInitials ? { ai: avatarInitials } : {}),
+      exp,
+    }),
+    'utf8'
+  ).toString('base64url');
   const sig = crypto
     .createHmac('sha256', getSessionSecret())
     .update(payload)
@@ -27,7 +45,9 @@ export function createSessionToken(userId: string): string {
   return `${payload}.${sig}`;
 }
 
-export function verifySessionToken(token: string | undefined): { userId: string } | null {
+export function verifySessionToken(
+  token: string | undefined
+): { userId: string; displayName?: string; avatarInitials?: string } | null {
   if (!token || typeof token !== 'string') return null;
   const parts = token.split('.');
   if (parts.length !== 2) return null;
@@ -48,12 +68,18 @@ export function verifySessionToken(token: string | undefined): { userId: string 
   try {
     const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
       uid?: string;
+      dn?: string;
+      ai?: string;
       exp?: number;
     };
     if (!parsed.uid || !parsed.exp || Date.now() > parsed.exp) {
       return null;
     }
-    return { userId: parsed.uid };
+    return {
+      userId: parsed.uid,
+      displayName: typeof parsed.dn === 'string' ? parsed.dn : undefined,
+      avatarInitials: typeof parsed.ai === 'string' ? parsed.ai : undefined,
+    };
   } catch {
     return null;
   }
@@ -69,8 +95,15 @@ function isHttpsRequest(req?: Request): boolean {
   return false;
 }
 
-export function setSessionCookie(res: Response, userId: string, req?: Request): void {
-  const token = createSessionToken(userId);
+export function setSessionCookie(
+  res: Response,
+  user: string | PublicUser,
+  req?: Request
+): void {
+  const userId = typeof user === 'string' ? user : user.id;
+  const displayName = typeof user === 'string' ? undefined : user.displayName;
+  const avatarInitials = typeof user === 'string' ? undefined : user.avatarInitials;
+  const token = createSessionToken(userId, displayName, avatarInitials);
   const maxAge = Math.floor(SESSION_TTL_MS / 1000);
   const attrs = isHttpsRequest(req)
     ? 'HttpOnly; Secure; SameSite=None; Partitioned'
@@ -110,30 +143,119 @@ export class OtpManager {
     return trimmed.includes('@') ? trimmed : trimmed.replace(/\s+/g, '');
   }
 
-  issue(rawIdentifier: string, displayName?: string): { identifier: string; code: string; expiresInSeconds: number } {
+  private createChallengeToken(identifier: string, code: string, displayName?: string, expiresAt?: number): string {
+    const codeHash = crypto.createHash('sha256').update(`${identifier}:${code}`).digest('hex');
+    const payload = Buffer.from(
+      JSON.stringify({
+        id: identifier,
+        ch: codeHash,
+        ...(displayName ? { dn: displayName } : {}),
+        exp: expiresAt ?? Date.now() + OTP_TTL_MS,
+      }),
+      'utf8'
+    ).toString('base64url');
+    const sig = crypto
+      .createHmac('sha256', getSessionSecret())
+      .update(payload)
+      .digest('base64url');
+    return `${payload}.${sig}`;
+  }
+
+  private verifyChallengeToken(
+    token: string | undefined,
+    identifier: string,
+    codeInput: string
+  ): { ok: true; identifier: string; displayName?: string } | { ok: false; status: number; error: string; message: string } | null {
+    if (!token || typeof token !== 'string') return null;
+    const parts = token.split('.');
+    if (parts.length !== 2) return null;
+    const [payload, providedSig] = parts;
+    if (!payload || !providedSig) return null;
+
+    const expectedSig = crypto
+      .createHmac('sha256', getSessionSecret())
+      .update(payload)
+      .digest('base64url');
+    const a = Buffer.from(providedSig, 'utf8');
+    const b = Buffer.from(expectedSig, 'utf8');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      return null;
+    }
+
+    try {
+      const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+        id?: string;
+        ch?: string;
+        dn?: string;
+        exp?: number;
+      };
+      if (!parsed.id || !parsed.ch || !parsed.exp || parsed.id !== identifier) {
+        return null;
+      }
+      if (Date.now() > parsed.exp) {
+        return {
+          ok: false,
+          status: 400,
+          error: 'OTP_EXPIRED',
+          message: 'انتهت صلاحية رمز التحقق، يرجى طلب رمز جديد',
+        };
+      }
+      const expectedHash = crypto.createHash('sha256').update(`${identifier}:${codeInput.trim()}`).digest('hex');
+      const hA = Buffer.from(expectedHash, 'utf8');
+      const hB = Buffer.from(parsed.ch, 'utf8');
+      if (hA.length !== hB.length || !crypto.timingSafeEqual(hA, hB)) {
+        return {
+          ok: false,
+          status: 401,
+          error: 'INVALID_OTP',
+          message: 'رمز التحقق غير صحيح، تأكد من الأرقام الستة',
+        };
+      }
+      return {
+        ok: true,
+        identifier,
+        displayName: parsed.dn,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  issue(
+    rawIdentifier: string,
+    displayName?: string
+  ): { identifier: string; code: string; expiresInSeconds: number; challengeToken: string } {
     const identifier = this.normalizeIdentifier(rawIdentifier);
     const code = String(crypto.randomInt(100000, 999999));
+    const expiresAt = Date.now() + OTP_TTL_MS;
+    const cleanDisplayName = displayName?.trim() || undefined;
     this.challenges.set(identifier, {
       identifier,
       code,
-      displayName: displayName?.trim() || undefined,
-      expiresAt: Date.now() + OTP_TTL_MS,
+      displayName: cleanDisplayName,
+      expiresAt,
       attempts: 0,
     });
     return {
       identifier,
       code,
       expiresInSeconds: Math.floor(OTP_TTL_MS / 1000),
+      challengeToken: this.createChallengeToken(identifier, code, cleanDisplayName, expiresAt),
     };
   }
 
   verify(
     rawIdentifier: string,
-    codeInput: string
+    codeInput: string,
+    challengeToken?: string
   ): { ok: true; identifier: string; displayName?: string } | { ok: false; status: number; error: string; message: string } {
     const identifier = this.normalizeIdentifier(rawIdentifier);
     const entry = this.challenges.get(identifier);
     if (!entry) {
+      const stateless = this.verifyChallengeToken(challengeToken, identifier, codeInput);
+      if (stateless) {
+        return stateless;
+      }
       return {
         ok: false,
         status: 400,

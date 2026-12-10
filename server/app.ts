@@ -42,7 +42,20 @@ export function createApiApp(options: AppOptions = {}) {
   app.use('/api', (req: AuthenticatedRequest, _res, next) => {
     const token = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
     const verified = verifySessionToken(token);
-    req.currentUser = verified ? store.getUserById(verified.userId) : null;
+    if (!verified) {
+      req.currentUser = null;
+    } else {
+      req.currentUser =
+        store.getUserById(verified.userId) ??
+        (verified.displayName
+          ? {
+              id: verified.userId,
+              displayName: verified.displayName,
+              avatarInitials: verified.avatarInitials || verified.displayName.slice(0, 2),
+              createdAt: new Date().toISOString(),
+            }
+          : null);
+    }
     next();
   });
 
@@ -97,6 +110,7 @@ export function createApiApp(options: AppOptions = {}) {
       ok: true,
       identifier: challenge.identifier,
       expiresInSeconds: challenge.expiresInSeconds,
+      challengeToken: challenge.challengeToken,
       ...(shouldExposeHint ? { devOtpHint: challenge.code } : {}),
     });
   });
@@ -105,6 +119,8 @@ export function createApiApp(options: AppOptions = {}) {
     const identifier = typeof req.body?.identifier === 'string' ? req.body.identifier : '';
     const code = typeof req.body?.code === 'string' ? req.body.code : '';
     const displayName = typeof req.body?.displayName === 'string' ? req.body.displayName : undefined;
+    const challengeToken =
+      typeof req.body?.challengeToken === 'string' ? req.body.challengeToken : undefined;
 
     if (!identifier.trim() || !/^\d{6}$/.test(code.trim())) {
       res.status(400).json({
@@ -114,7 +130,7 @@ export function createApiApp(options: AppOptions = {}) {
       return;
     }
 
-    const result = otpManager.verify(identifier, code);
+    const result = otpManager.verify(identifier, code, challengeToken);
     if (!result.ok) {
       res.status(result.status).json({
         error: result.error,
@@ -127,7 +143,7 @@ export function createApiApp(options: AppOptions = {}) {
       result.identifier,
       displayName?.trim() || result.displayName
     );
-    setSessionCookie(res, user.id, req);
+    setSessionCookie(res, user, req);
     res.json({ user });
   });
 
