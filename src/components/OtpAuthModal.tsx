@@ -125,36 +125,35 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="otp-modal-title"
-      className="fixed inset-0 z-[1200] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-[1200] flex items-end sm:items-center justify-center bg-[#022C22]/55 backdrop-blur-sm p-4"
     >
-      <div className="w-full max-w-md rounded-2xl border border-[#E4DFD5] bg-white p-6 shadow-xl">
+      <div className="w-full max-w-md rounded-2xl border border-[#E7E5E4] bg-white p-6 shadow-xl">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 id="otp-modal-title" className="text-xl font-bold text-[#18181B]">
-              {isRegister ? 'إنشاء حساب جديد' : 'التحقق السريع برمز OTP'}
+            <h2 id="otp-modal-title" className="text-xl font-bold text-[#022C22]">
+              {isRegister ? 'إنشاء حساب جديد' : 'الدخول الهادئ برمز OTP'}
             </h2>
-            <p className="mt-1 text-sm text-[#52525B]">
+            <p className="mt-1 text-sm text-[#57534E]">
               {isRegister
-                ? 'أنشئ حسابك في نقطة لقاء برقم هاتفك أو بريدك الإلكتروني خلال ثوانٍ.'
-                : reasonText || 'سجّل دخولك بخطوة سريعة لاستكمال الإجراء فوراً دون فقدان مدخلاتك.'}
+                ? 'أنشئ حسابك في نقطة لقاء برقم هاتفك أو بريدك خلال ثوانٍ.'
+                : reasonText || 'سجّل دخولك بخطوة سريعة دون تشتيت لاستكمال مشاركتك.'}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="إغلاق نافذة التحقق"
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#52525B] hover:bg-[#F1EDE6]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#57534E] hover:bg-[#F5F5F4]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Mode Switcher: Login vs Register */}
         {step === 'identifier' && (
           <div
             role="tablist"
             aria-label="نوع الحساب"
-            className="mt-4 grid grid-cols-2 gap-1 rounded-xl border border-[#E4DFD5] bg-[#FAF8F5] p-1"
+            className="mt-4 grid grid-cols-2 gap-1 rounded-xl border border-[#E7E5E4] bg-[#F5F5F4] p-1"
           >
             <button
               type="button"
@@ -166,8 +165,8 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
               }}
               className={`min-h-[38px] rounded-lg text-xs font-semibold transition-colors ${
                 !isRegister
-                  ? 'bg-white text-[#18181B] shadow-xs'
-                  : 'text-[#52525B] hover:text-[#18181B]'
+                  ? 'bg-white text-[#022C22] shadow-xs'
+                  : 'text-[#57534E] hover:text-[#022C22]'
               }`}
             >
               تسجيل الدخول
@@ -182,8 +181,8 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
               }}
               className={`min-h-[38px] rounded-lg text-xs font-semibold transition-colors ${
                 isRegister
-                  ? 'bg-white text-[#18181B] shadow-xs'
-                  : 'text-[#52525B] hover:text-[#18181B]'
+                  ? 'bg-white text-[#022C22] shadow-xs'
+                  : 'text-[#57534E] hover:text-[#022C22]'
               }`}
             >
               حساب جديد
@@ -203,7 +202,7 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
         {step === 'identifier' ? (
           <form onSubmit={handleRequestOtp} className="mt-5 space-y-4">
             <div>
-              <label htmlFor="otp-display-name" className="block text-sm font-medium text-[#18181B]">
+              <label htmlFor="otp-display-name" className="block text-sm font-medium text-[#022C22]">
                 {isRegister ? 'الاسم الكامل / المعروض' : 'الاسم المعروض للمشاركين (اختياري)'}
               </label>
               <input
@@ -213,12 +212,12 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="مثال: أمين بن علي"
-                className="mt-1.5 w-full min-h-[44px] rounded-xl border border-[#E4DFD5] bg-[#FAF8F5] px-3.5 text-sm text-[#18181B] focus:border-[#C2410C] focus:bg-white focus:outline-none"
+                className="mt-1.5 w-full min-h-[44px] rounded-xl border border-[#E7E5E4] bg-[#F5F5F4] px-3.5 text-sm text-[#022C22] focus:border-[#064E3B] focus:bg-white focus:outline-none"
               />
             </div>
 
             <div>
-              <label htmlFor="otp-identifier" className="block text-sm font-medium text-[#18181B]">
+              <label htmlFor="otp-identifier" className="block text-sm font-medium text-[#022C22]">
                 رقم الجوال أو البريد الإلكتروني
               </label>
               <input
@@ -229,14 +228,14 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 placeholder="0550123456 أو name@example.com"
-                className="mt-1.5 w-full min-h-[44px] rounded-xl border border-[#E4DFD5] bg-[#FAF8F5] px-3.5 text-sm text-[#18181B] focus:border-[#C2410C] focus:bg-white focus:outline-none"
+                className="mt-1.5 w-full min-h-[44px] rounded-xl border border-[#E7E5E4] bg-[#F5F5F4] px-3.5 text-sm text-[#022C22] focus:border-[#064E3B] focus:bg-white focus:outline-none"
               />
             </div>
 
             <button
               type="submit"
               disabled={isLoading}
-              className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#C2410C] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#9A3412] disabled:opacity-60"
+              className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#022C22] disabled:opacity-60"
             >
               {isLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -250,20 +249,20 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
           </form>
         ) : (
           <form onSubmit={handleVerifyOtp} className="mt-5 space-y-4">
-            <div className="rounded-xl border border-[#E4DFD5] bg-[#FAF8F5] p-3 text-xs text-[#52525B]">
+            <div className="rounded-xl border border-[#E7E5E4] bg-[#F5F5F4] p-3 text-xs text-[#57534E]">
               تم تجهيز رمز التحقق للحساب{' '}
-              <span className="font-mono text-[#18181B]" dir="ltr">
+              <span className="font-mono text-[#022C22]" dir="ltr">
                 {identifier}
               </span>
               {devHint && (
-                <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#E4DFD5] pt-2">
+                <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#E7E5E4] pt-2">
                   <span>
-                    الرمز الفوري: <strong className="font-mono text-[#C2410C]">{devHint}</strong>
+                    الرمز الفوري: <strong className="font-mono text-[#064E3B]">{devHint}</strong>
                   </span>
                   <button
                     type="button"
                     onClick={() => setCode(devHint)}
-                    className="text-xs font-semibold text-[#C2410C] underline hover:text-[#9A3412]"
+                    className="text-xs font-semibold text-[#064E3B] underline hover:text-[#022C22]"
                   >
                     إعادة تعبئة
                   </button>
@@ -272,7 +271,7 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
             </div>
 
             <div>
-              <label htmlFor="otp-code" className="block text-sm font-medium text-[#18181B]">
+              <label htmlFor="otp-code" className="block text-sm font-medium text-[#022C22]">
                 رمز التحقق (6 أرقام)
               </label>
               <input
@@ -285,7 +284,7 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 placeholder="123456"
-                className="mt-1.5 w-full min-h-[48px] rounded-xl border border-[#E4DFD5] bg-[#FAF8F5] px-3.5 text-center font-mono text-lg tracking-[0.35em] text-[#18181B] tabular-nums focus:border-[#C2410C] focus:bg-white focus:outline-none"
+                className="mt-1.5 w-full min-h-[48px] rounded-xl border border-[#E7E5E4] bg-[#F5F5F4] px-3.5 text-center font-mono text-lg tracking-[0.35em] text-[#022C22] tabular-nums focus:border-[#064E3B] focus:bg-white focus:outline-none"
               />
             </div>
 
@@ -296,14 +295,14 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
                   setStep('identifier');
                   setError(null);
                 }}
-                className="min-h-[48px] rounded-xl border border-[#E4DFD5] px-4 text-sm font-medium text-[#52525B] hover:bg-[#F1EDE6]"
+                className="min-h-[48px] rounded-xl border border-[#E7E5E4] px-4 text-sm font-medium text-[#57534E] hover:bg-[#F5F5F4]"
               >
                 تعديل الحساب
               </button>
               <button
                 type="submit"
                 disabled={isLoading}
-                className="flex flex-1 min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#C2410C] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#9A3412] disabled:opacity-60"
+                className="flex flex-1 min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#022C22] disabled:opacity-60"
               >
                 {isLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

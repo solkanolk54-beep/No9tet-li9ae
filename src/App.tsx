@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Building2,
-  Calendar,
   Compass,
   Loader2,
   LogOut,
@@ -9,29 +8,40 @@ import {
   Plus,
   RefreshCw,
   Search,
-  UserCheck,
+  SlidersHorizontal,
   UserPlus,
-  Users,
 } from 'lucide-react';
+import { ALL_VENUES, MILA_DEFAULT_CENTER } from './data/milaVenues';
+import { ALGERIA_YOUTH_HOUSES, REGION_LABELS, YOUTH_HOUSE_REGIONS } from './data/youthHouses';
+import { testFirestoreConnection } from './lib/firebase';
 import type {
-  CreateEventPayload,
-  EventCategory,
-  EventItem,
+  CalmNotificationItem,
+  CreateMeetupPayload,
+  MeetupFormat,
+  MeetupItem,
+  MeetupVibe,
   PublicUser,
+  UserCalmPreferences,
   YouthHouse,
   YouthHouseRegion,
 } from './shared/types';
-import { ALGERIA_YOUTH_HOUSES, REGION_LABELS, YOUTH_HOUSE_REGIONS } from './data/youthHouses';
 import { api, ApiError } from './utils/api';
-import { CATEGORY_MAP, EVENT_CATEGORIES, formatArabicDateTime } from './utils/categories';
+import {
+  formatArabicDateTime,
+  formatDurationAr,
+  MEETUP_FORMAT_MAP,
+  MEETUP_FORMATS,
+  VIBE_MAP,
+  VIBE_OPTIONS,
+} from './utils/categories';
 import { formatDistanceAr, roundCoord } from './utils/geo';
 import { CreateEventModal } from './components/CreateEventModal';
 import { EventDetailView } from './components/EventDetailView';
 import { InstallPwaButton, OfflineIndicator } from './components/InstallPwaButton';
 import { MapViewport } from './components/MapViewport';
+import { OnboardingPreferencesModal } from './components/OnboardingPreferencesModal';
 import { OtpAuthModal } from './components/OtpAuthModal';
-
-const DEFAULT_CENTER = { latitude: 36.7538, longitude: 3.0588 };
+import { WeeklyStepsPanel } from './components/WeeklyStepsPanel';
 
 function parseRoute(pathname: string): { page: 'home' } | { page: 'event'; slug: string } {
   const match = pathname.match(/^\/e\/([^/]+)\/?$/);
@@ -45,17 +55,25 @@ export default function App() {
   const [route, setRoute] = useState(() => parseRoute(window.location.pathname));
   const [currentUser, setCurrentUser] = useState<PublicUser | null>(null);
 
-  const [activeTab, setActiveTab] = useState<'nearby' | 'youth_houses' | 'mine'>('nearby');
+  const [activeTab, setActiveTab] = useState<'nearby' | 'youth_houses' | 'steps'>('nearby');
   const [mobilePane, setMobilePane] = useState<'map' | 'list'>('map');
 
-  const [center, setCenter] = useState(DEFAULT_CENTER);
-  const [radiusKm, setRadiusKm] = useState(25);
-  const [selectedCategory, setSelectedCategory] = useState<EventCategory | 'all'>('all');
+  // Default centered in Mila, Algeria
+  const [center, setCenter] = useState(MILA_DEFAULT_CENTER);
+  const [radiusKm, setRadiusKm] = useState(50);
 
-  const [events, setEvents] = useState<EventItem[]>([]);
-  const [myEvents, setMyEvents] = useState<EventItem[]>([]);
-  const [isLoadingEvents, setIsLoadingEvents] = useState(true);
-  const [eventsError, setEventsError] = useState<string | null>(null);
+  // Max 3 Concise Filters: Time/Day, Session Format, Vibe / Near Me
+  const [timeFilter, setTimeFilter] = useState<'all' | 'today' | 'week'>('all');
+  const [formatFilter, setFormatFilter] = useState<MeetupFormat | 'all'>('all');
+  const [vibeFilter, setVibeFilter] = useState<MeetupVibe | 'all'>('all');
+
+  const [meetups, setMeetups] = useState<MeetupItem[]>([]);
+  const [myMeetups, setMyMeetups] = useState<MeetupItem[]>([]);
+  const [calmNotifications, setCalmNotifications] = useState<CalmNotificationItem[]>([]);
+  const [quietMode, setQuietMode] = useState(false);
+
+  const [isLoadingMeetups, setIsLoadingMeetups] = useState(true);
+  const [meetupsError, setMeetupsError] = useState<string | null>(null);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
 
   // Youth Houses across all 69 Algerian wilayas
@@ -79,9 +97,15 @@ export default function App() {
     null
   );
   const [createInitialLabel, setCreateInitialLabel] = useState<string | undefined>(undefined);
+  const [createInitialVenueId, setCreateInitialVenueId] = useState<string | undefined>(undefined);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [isCreatingEvent, setIsCreatingEvent] = useState(false);
+  const [isCreatingMeetup, setIsCreatingMeetup] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+
+  // Onboarding / Calm Preferences Modal (strictly manual trigger — never auto-opened on mount)
+  const [isPrefsModalOpen, setIsPrefsModalOpen] = useState(false);
+  const [isSavingPrefs, setIsSavingPrefs] = useState(false);
+  const [prefsError, setPrefsError] = useState<string | null>(null);
 
   // OTP Auth + Deferred Action Queue
   const [otpModalState, setOtpModalState] = useState<{
@@ -91,7 +115,10 @@ export default function App() {
     onAuthed?: (user: PublicUser) => Promise<void>;
   }>({ isOpen: false });
 
-  // Sync browser back/forward navigation
+  useEffect(() => {
+    void testFirestoreConnection();
+  }, []);
+
   useEffect(() => {
     const onPopState = () => {
       setRoute(parseRoute(window.location.pathname));
@@ -108,54 +135,64 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  // Load current session user on mount
   useEffect(() => {
     api
       .getMe()
-      .then((res) => setCurrentUser(res.user))
+      .then((res) => {
+        setCurrentUser(res.user);
+        if (res.user) setQuietMode(res.user.quietMode);
+      })
       .catch(() => setCurrentUser(null));
   }, []);
 
-  const fetchNearby = useCallback(async () => {
-    setIsLoadingEvents(true);
-    setEventsError(null);
+  const fetchMeetups = useCallback(async () => {
+    setIsLoadingMeetups(true);
+    setMeetupsError(null);
     try {
-      const res = await api.getNearbyEvents({
-        latitude: center.latitude,
-        longitude: center.longitude,
+      const res = await api.getMeetups({
+        nearLat: center.latitude,
+        nearLng: center.longitude,
         radiusKm,
-        category: selectedCategory,
+        format: formatFilter,
+        vibe: vibeFilter,
+        time: timeFilter,
       });
-      setEvents(res.events);
+      setMeetups(res.meetups);
     } catch (err) {
-      setEventsError(err instanceof ApiError ? err.message : 'تعذر جلب الفعاليات القريبة');
+      setMeetupsError(err instanceof ApiError ? err.message : 'تعذر جلب اللقاءات القريبة');
     } finally {
-      setIsLoadingEvents(false);
+      setIsLoadingMeetups(false);
     }
-  }, [center.latitude, center.longitude, radiusKm, selectedCategory]);
+  }, [center.latitude, center.longitude, radiusKm, formatFilter, vibeFilter, timeFilter]);
 
-  const fetchMine = useCallback(async () => {
+  const fetchMyStepsAndNotifs = useCallback(async () => {
     if (!currentUser) {
-      setMyEvents([]);
+      setMyMeetups([]);
+      setCalmNotifications([]);
       return;
     }
     try {
-      const res = await api.getMyEvents();
-      setMyEvents(res.events);
+      const [mineRes, notifRes] = await Promise.all([
+        api.getMyMeetups(),
+        api.getCalmNotifications(),
+      ]);
+      setMyMeetups(mineRes.meetups);
+      setCalmNotifications(notifRes.notifications);
+      setQuietMode(notifRes.quietMode);
     } catch {
-      setMyEvents([]);
+      setMyMeetups([]);
     }
   }, [currentUser]);
 
   useEffect(() => {
-    void fetchNearby();
-  }, [fetchNearby, currentUser?.id]);
+    void fetchMeetups();
+  }, [fetchMeetups, currentUser?.id]);
 
   useEffect(() => {
-    if (activeTab === 'mine') {
-      void fetchMine();
+    if (activeTab === 'steps') {
+      void fetchMyStepsAndNotifs();
     }
-  }, [activeTab, fetchMine]);
+  }, [activeTab, fetchMyStepsAndNotifs]);
 
   const fetchYouthHouses = useCallback(async () => {
     try {
@@ -168,7 +205,7 @@ export default function App() {
       });
       setYouthHouses(res.youthHouses);
     } catch {
-      // Fallback gracefully to bundled national directory
+      // Fallback gracefully
     }
   }, [yhRegion, yhWilaya, yhQuery, center.latitude, center.longitude]);
 
@@ -194,6 +231,7 @@ export default function App() {
 
   const handleOtpCompleted = async (user: PublicUser) => {
     setCurrentUser(user);
+    setQuietMode(user.quietMode);
     const pendingCallback = otpModalState.onAuthed;
     setOtpModalState({ isOpen: false });
     if (pendingCallback) {
@@ -204,9 +242,35 @@ export default function App() {
   const handleLogout = async () => {
     await api.logout().catch(() => undefined);
     setCurrentUser(null);
-    setMyEvents([]);
-    if (activeTab === 'mine') {
+    setMyMeetups([]);
+    setCalmNotifications([]);
+    if (activeTab === 'steps') {
       setActiveTab('nearby');
+    }
+  };
+
+  const handleSavePreferences = async (prefs: UserCalmPreferences) => {
+    setIsSavingPrefs(true);
+    setPrefsError(null);
+    try {
+      const res = await api.updateCalmPreferences(prefs);
+      setCurrentUser(res.user);
+      setQuietMode(res.user.quietMode);
+      setIsPrefsModalOpen(false);
+      if (activeTab === 'steps') {
+        void fetchMyStepsAndNotifs();
+      }
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        setIsPrefsModalOpen(false);
+        openAuthModal('سجّل دخولك لحفظ تفضيلات الهدوء ومطابقة أوقات فراغك.', async () => {
+          await handleSavePreferences(prefs);
+        });
+      } else {
+        setPrefsError(err instanceof ApiError ? err.message : 'تعذر حفظ التفضيلات');
+      }
+    } finally {
+      setIsSavingPrefs(false);
     }
   };
 
@@ -219,9 +283,7 @@ export default function App() {
           longitude: roundCoord(pos.coords.longitude),
         });
       },
-      () => {
-        // Keep current center gracefully if denied
-      },
+      () => undefined,
       { enableHighAccuracy: true, timeout: 5000 }
     );
   };
@@ -234,58 +296,59 @@ export default function App() {
 
   const handleConfirmPickedLocation = () => {
     setIsPickingLocation(false);
+    setCreateInitialLabel(undefined);
+    setCreateInitialVenueId(undefined);
     setIsCreateModalOpen(true);
     setCreateError(null);
   };
 
-  const submitCreateEvent = async (payload: CreateEventPayload) => {
-    setIsCreatingEvent(true);
+  const submitCreateMeetup = async (payload: CreateMeetupPayload) => {
+    setIsCreatingMeetup(true);
     setCreateError(null);
     try {
-      const res = await api.createEvent(payload);
+      const res = await api.createMeetup(payload);
       setIsCreateModalOpen(false);
       setIsPickingLocation(false);
-      await fetchNearby();
-      await fetchMine();
-      setSelectedEventId(res.event.id);
-      navigateTo(`/e/${encodeURIComponent(res.event.slug)}`);
+      await fetchMeetups();
+      await fetchMyStepsAndNotifs();
+      setSelectedEventId(res.meetup.id);
+      navigateTo(`/e/${encodeURIComponent(res.meetup.slug)}`);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         setIsCreateModalOpen(false);
-        openAuthModal('سجّل دخولك برمز التحقق لإتمام نشر نقطة اللقاء.', async () => {
-          await submitCreateEvent(payload);
+        openAuthModal('سجّل دخولك برمز التحقق لإتمام نشر اللقاء.', async () => {
+          await submitCreateMeetup(payload);
         });
       } else {
-        setCreateError(err instanceof ApiError ? err.message : 'تعذر إنشاء نقطة اللقاء');
+        setCreateError(err instanceof ApiError ? err.message : 'تعذر إنشاء اللقاء');
       }
     } finally {
-      setIsCreatingEvent(false);
+      setIsCreatingMeetup(false);
     }
   };
 
-  const displayedList = activeTab === 'mine' ? myEvents : events;
-
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#18181B]">
+    <div className="min-h-screen flex flex-col bg-[#F5F5F4] text-[#022C22]">
       {/* Strict 3-Zone Top Bar */}
-      <header className="sticky top-0 z-[900] h-14 sm:h-16 border-b border-[#E4DFD5] bg-white/95 backdrop-blur-md">
+      <header className="sticky top-0 z-[900] h-14 sm:h-16 border-b border-[#E7E5E4] bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:gap-8">
           {/* Zone 1: Brand Wordmark */}
           <a
             href="/"
             onClick={(e) => {
               e.preventDefault();
+              setActiveTab('nearby');
               navigateTo('/');
             }}
-            className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#18181B] whitespace-nowrap shrink-0"
+            className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#064E3B] whitespace-nowrap shrink-0"
           >
             نقطة لقاء
           </a>
 
-          {/* Zone 2: Clean single-line navigation links */}
+          {/* Zone 2: Single-line navigation links */}
           <nav
             aria-label="التنقل الرئيسي"
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-[#52525B]"
+            className="hidden md:flex items-center gap-5 text-sm font-medium text-[#57534E]"
           >
             <button
               type="button"
@@ -295,11 +358,11 @@ export default function App() {
               }}
               className={`min-h-[40px] px-1 transition-colors whitespace-nowrap shrink-0 ${
                 route.page === 'home' && activeTab === 'nearby'
-                  ? 'text-[#18181B] underline decoration-[#C2410C] decoration-2 underline-offset-8'
-                  : 'hover:text-[#18181B]'
+                  ? 'text-[#022C22] underline decoration-[#064E3B] decoration-2 underline-offset-8'
+                  : 'hover:text-[#022C22]'
               }`}
             >
-              الخريطة والخرجات
+              الخريطة واللقاءات
             </button>
             <button
               type="button"
@@ -310,8 +373,8 @@ export default function App() {
               }}
               className={`min-h-[40px] px-1 transition-colors whitespace-nowrap shrink-0 ${
                 route.page === 'home' && activeTab === 'youth_houses'
-                  ? 'text-[#18181B] underline decoration-[#1E3A8A] decoration-2 underline-offset-8'
-                  : 'hover:text-[#18181B]'
+                  ? 'text-[#022C22] underline decoration-[#064E3B] decoration-2 underline-offset-8'
+                  : 'hover:text-[#022C22]'
               }`}
             >
               دور الشباب (69)
@@ -319,30 +382,34 @@ export default function App() {
             <button
               type="button"
               onClick={() => {
-                if (!currentUser) {
-                  openAuthModal('سجّل دخولك لعرض خرجاتك ومشاركاتك.', async () => {
-                    setActiveTab('mine');
-                    navigateTo('/');
-                  });
-                  return;
-                }
-                setActiveTab('mine');
+                setActiveTab('steps');
                 navigateTo('/');
               }}
               className={`min-h-[40px] px-1 transition-colors whitespace-nowrap shrink-0 ${
-                route.page === 'home' && activeTab === 'mine'
-                  ? 'text-[#18181B] underline decoration-[#C2410C] decoration-2 underline-offset-8'
-                  : 'hover:text-[#18181B]'
+                route.page === 'home' && activeTab === 'steps'
+                  ? 'text-[#022C22] underline decoration-[#FBBF24] decoration-2 underline-offset-8'
+                  : 'hover:text-[#022C22]'
               }`}
             >
-              مشاركاتي
+              خطواتي الأسبوعية
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPrefsError(null);
+                setIsPrefsModalOpen(true);
+              }}
+              className="inline-flex min-h-[40px] items-center gap-1.5 px-1 hover:text-[#022C22] whitespace-nowrap shrink-0"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5 text-[#064E3B]" aria-hidden="true" />
+              <span>تفضيلات الهدوء</span>
             </button>
             {currentUser ? (
               <span
-                className="inline-flex min-h-[40px] items-center gap-2 px-1 text-xs font-semibold text-[#18181B] whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[40px] items-center gap-2 px-1 text-xs font-semibold text-[#022C22] whitespace-nowrap shrink-0"
                 title={`مسجل الدخول باسم ${currentUser.displayName}`}
               >
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#18181B] text-[10px] font-bold text-white">
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#064E3B] text-[10px] font-bold text-white">
                   {currentUser.avatarInitials}
                 </span>
                 <span>{currentUser.displayName}</span>
@@ -353,7 +420,7 @@ export default function App() {
                 onClick={() =>
                   openAuthModal('سجّل دخولك السريع عبر رمز التحقق.', async () => undefined)
                 }
-                className="min-h-[40px] px-1 hover:text-[#18181B] whitespace-nowrap shrink-0"
+                className="min-h-[40px] px-1 hover:text-[#022C22] whitespace-nowrap shrink-0"
               >
                 تسجيل الدخول
               </button>
@@ -367,9 +434,9 @@ export default function App() {
                 type="button"
                 onClick={handleLogout}
                 aria-label={`تسجيل الخروج (${currentUser.displayName})`}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E4DFD5] bg-white px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#18181B] transition-colors hover:bg-[#FAF8F5] whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E7E5E4] bg-white px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#022C22] transition-colors hover:bg-[#F5F5F4] whitespace-nowrap shrink-0"
               >
-                <LogOut className="h-4 w-4 text-[#52525B]" aria-hidden="true" />
+                <LogOut className="h-4 w-4 text-[#57534E]" aria-hidden="true" />
                 <span>تسجيل الخروج</span>
               </button>
             ) : (
@@ -382,9 +449,9 @@ export default function App() {
                     'register'
                   )
                 }
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E4DFD5] bg-white px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#18181B] transition-colors hover:bg-[#FAF8F5] whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E7E5E4] bg-white px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#022C22] transition-colors hover:bg-[#F5F5F4] whitespace-nowrap shrink-0"
               >
-                <UserPlus className="h-4 w-4 text-[#C2410C]" aria-hidden="true" />
+                <UserPlus className="h-4 w-4 text-[#064E3B]" aria-hidden="true" />
                 <span>التسجيل</span>
               </button>
             )}
@@ -395,14 +462,15 @@ export default function App() {
                   navigateTo('/');
                 }
                 setCreateInitialLabel(undefined);
+                setCreateInitialVenueId(undefined);
                 setPickedCoords((prev) => prev || center);
                 setIsPickingLocation(false);
                 setIsCreateModalOpen(true);
               }}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#C2410C] px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-[#9A3412] whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#064E3B] px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-[#022C22] whitespace-nowrap shrink-0"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>نقطة جديدة</span>
+              <span>إنشاء لقاء</span>
             </button>
           </div>
         </div>
@@ -415,22 +483,25 @@ export default function App() {
           onBackToMap={() => navigateTo('/')}
           onRequireAuth={openAuthModal}
           onEventsMutated={() => {
-            void fetchNearby();
-            void fetchMine();
+            void fetchMeetups();
+            void fetchMyStepsAndNotifs();
           }}
         />
       ) : (
         <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 p-4 sm:p-6">
-          {/* Mobile Pane Switcher + Quick Install/Auth Row */}
+          {/* Mobile Pane & Tab Switcher */}
           <div className="flex flex-wrap items-center justify-between gap-2 lg:hidden">
-            <div className="flex items-center gap-1 rounded-xl border border-[#E4DFD5] bg-white p-1">
+            <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[#E7E5E4] bg-white p-1">
               <button
                 type="button"
-                onClick={() => setMobilePane('map')}
-                className={`min-h-[40px] rounded-lg px-3.5 text-xs font-semibold transition-colors ${
-                  mobilePane === 'map'
-                    ? 'bg-[#18181B] text-white'
-                    : 'text-[#52525B] hover:text-[#18181B]'
+                onClick={() => {
+                  setActiveTab('nearby');
+                  setMobilePane('map');
+                }}
+                className={`min-h-[40px] rounded-lg px-3 text-xs font-semibold transition-colors ${
+                  activeTab === 'nearby' && mobilePane === 'map'
+                    ? 'bg-[#064E3B] text-white'
+                    : 'text-[#57534E] hover:text-[#022C22]'
                 }`}
               >
                 الخريطة
@@ -442,12 +513,12 @@ export default function App() {
                   setMobilePane('list');
                 }}
                 className={`min-h-[40px] rounded-lg px-3 text-xs font-semibold transition-colors ${
-                  mobilePane === 'list' && activeTab === 'nearby'
-                    ? 'bg-[#18181B] text-white'
-                    : 'text-[#52525B] hover:text-[#18181B]'
+                  activeTab === 'nearby' && mobilePane === 'list'
+                    ? 'bg-[#064E3B] text-white'
+                    : 'text-[#57534E] hover:text-[#022C22]'
                 }`}
               >
-                القائمة ({events.length})
+                القائمة ({meetups.length})
               </button>
               <button
                 type="button"
@@ -457,459 +528,428 @@ export default function App() {
                   setMobilePane('list');
                 }}
                 className={`min-h-[40px] rounded-lg px-3 text-xs font-semibold transition-colors ${
-                  mobilePane === 'list' && activeTab === 'youth_houses'
-                    ? 'bg-[#1E3A8A] text-white'
-                    : 'text-[#52525B] hover:text-[#18181B]'
+                  activeTab === 'youth_houses'
+                    ? 'bg-[#064E3B] text-white'
+                    : 'text-[#57534E] hover:text-[#022C22]'
                 }`}
               >
                 دور الشباب
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  if (!currentUser) {
-                    openAuthModal('سجّل دخولك لعرض خرجاتك ومشاركاتك.', async () => {
-                      setActiveTab('mine');
-                      setMobilePane('list');
-                    });
-                    return;
-                  }
-                  setActiveTab('mine');
-                  setMobilePane('list');
-                }}
+                onClick={() => setActiveTab('steps')}
                 className={`min-h-[40px] rounded-lg px-3 text-xs font-semibold transition-colors ${
-                  mobilePane === 'list' && activeTab === 'mine'
-                    ? 'bg-[#18181B] text-white'
-                    : 'text-[#52525B] hover:text-[#18181B]'
+                  activeTab === 'steps'
+                    ? 'bg-[#064E3B] text-white'
+                    : 'text-[#57534E] hover:text-[#022C22]'
                 }`}
               >
-                مشاركاتي
+                خطواتي
               </button>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <InstallPwaButton />
-              {currentUser ? (
-                <span
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#E4DFD5] bg-white px-2.5 text-xs font-semibold text-[#18181B]"
-                  title={`مسجل الدخول باسم ${currentUser.displayName}`}
-                >
-                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-[#18181B] text-[10px] font-bold text-white">
-                    {currentUser.avatarInitials}
-                  </span>
-                  <span className="max-w-[110px] truncate">{currentUser.displayName}</span>
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() =>
-                    openAuthModal('سجّل دخولك السريع عبر رمز التحقق.', async () => undefined)
-                  }
-                  className="min-h-[44px] rounded-xl border border-[#E4DFD5] bg-white px-3 text-xs font-medium text-[#18181B]"
-                >
-                  دخول
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setPrefsError(null);
+                  setIsPrefsModalOpen(true);
+                }}
+                aria-label="تفضيلات الهدوء"
+                className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[#E7E5E4] bg-white px-2.5 text-xs font-medium text-[#022C22]"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5 text-[#064E3B]" aria-hidden="true" />
+              </button>
             </div>
           </div>
 
-          {/* Desktop 2-Column Workspace */}
-          <div className="grid flex-1 grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
-            {/* Discovery Sidebar */}
-            <aside
-              className={`flex flex-col rounded-2xl border border-[#E4DFD5] bg-white p-4 lg:col-span-5 xl:col-span-4 ${
-                mobilePane === 'list' ? 'flex' : 'hidden lg:flex'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h1 className="text-lg font-bold text-[#18181B]">
-                    {activeTab === 'mine'
-                      ? 'خرجاتي ومشاركاتي'
-                      : activeTab === 'youth_houses'
-                      ? 'دليل دور الشباب بالجزائر'
-                      : 'اكتشف الخرجات القريبة'}
-                  </h1>
-                  <p className="mt-0.5 text-xs text-[#52525B]">
-                    {activeTab === 'mine'
-                      ? 'الفعاليات التي أنشأتها أو أكدت حضورك فيها'
-                      : activeTab === 'youth_houses'
-                      ? `${youthHouses.length} دار شباب عبر ولايات الوطن الـ 69`
-                      : `ضمن نطاق ${radiusKm} كم من مركز الخريطة`}
-                  </p>
-                </div>
+          {activeTab === 'steps' ? (
+            <WeeklyStepsPanel
+              currentUser={currentUser}
+              myMeetups={myMeetups}
+              notifications={calmNotifications}
+              quietMode={quietMode}
+              onOpenMeetup={(slug) => navigateTo(`/e/${encodeURIComponent(slug)}`)}
+              onOpenPreferences={() => setIsPrefsModalOpen(true)}
+              onRequireLogin={() =>
+                openAuthModal('سجّل دخولك لمتابعة خطواتك الأسبوعية وإشعارات الهدوء.', async () => {
+                  await fetchMyStepsAndNotifs();
+                })
+              }
+            />
+          ) : (
+            <div className="grid flex-1 grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
+              {/* Discovery Sidebar */}
+              <aside
+                className={`flex flex-col rounded-2xl border border-[#E7E5E4] bg-white p-4 lg:col-span-5 xl:col-span-4 ${
+                  mobilePane === 'list' ? 'flex' : 'hidden lg:flex'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h1 className="text-lg font-bold text-[#022C22]">
+                      {activeTab === 'youth_houses'
+                        ? 'دليل دور الشباب بالجزائر'
+                        : 'لقاءات مركزة بلا تشتيت'}
+                    </h1>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#57534E]">
+                      {activeTab === 'youth_houses' ? (
+                        <span>{youthHouses.length} دار شباب عبر 69 ولاية</span>
+                      ) : (
+                        <>
+                          <span>انطلاقاً من ميلة · النطاق:</span>
+                          <select
+                            aria-label="نطاق البحث بالكيلومتر"
+                            value={radiusKm}
+                            onChange={(e) => setRadiusKm(Number(e.target.value))}
+                            className="rounded-lg border border-[#E7E5E4] bg-[#F5F5F4] px-1.5 py-0.5 text-[11px] font-semibold text-[#022C22] focus:border-[#064E3B] focus:outline-none"
+                          >
+                            <option value={10}>10 كم</option>
+                            <option value={25}>25 كم</option>
+                            <option value={50}>50 كم</option>
+                            <option value={100}>100 كم</option>
+                            <option value={800}>كل الجزائر</option>
+                          </select>
+                        </>
+                      )}
+                    </div>
+                  </div>
 
-                <div className="flex items-center gap-1.5">
-                  <InstallPwaButton className="hidden lg:inline-flex" />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void (activeTab === 'youth_houses' ? fetchYouthHouses() : fetchNearby())
-                    }
-                    aria-label="تحديث القائمة"
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#E4DFD5] text-[#52525B] hover:bg-[#F1EDE6] hover:text-[#18181B]"
-                  >
-                    <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Filter Tabs & Radius Control */}
-              {activeTab === 'nearby' && (
-                <div className="mt-4 space-y-3 border-b border-[#F1EDE6] pb-4">
-                  <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="تصفية حسب الفئة">
+                  <div className="flex items-center gap-1.5">
+                    <InstallPwaButton className="hidden lg:inline-flex" />
                     <button
                       type="button"
-                      onClick={() => setSelectedCategory('all')}
-                      className={`min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                        selectedCategory === 'all'
-                          ? 'bg-[#18181B] text-white'
-                          : 'bg-[#FAF8F5] text-[#52525B] hover:bg-[#F1EDE6] hover:text-[#18181B]'
-                      }`}
+                      onClick={() =>
+                        void (activeTab === 'youth_houses' ? fetchYouthHouses() : fetchMeetups())
+                      }
+                      aria-label="تحديث القائمة"
+                      className="inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl border border-[#E7E5E4] text-[#57534E] hover:bg-[#F5F5F4] hover:text-[#022C22]"
                     >
-                      الكل
+                      <RefreshCw className="h-4 w-4" aria-hidden="true" />
                     </button>
-                    {EVENT_CATEGORIES.map((cat) => (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => setSelectedCategory(cat.id)}
-                        className={`min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                          selectedCategory === cat.id
-                            ? 'bg-[#18181B] text-white'
-                            : 'bg-[#FAF8F5] text-[#52525B] hover:bg-[#F1EDE6] hover:text-[#18181B]'
-                        }`}
-                      >
-                        {cat.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3 text-xs text-[#52525B]">
-                    <label htmlFor="radius-select" className="font-medium">
-                      نطاق البحث الجغرافي
-                    </label>
-                    <select
-                      id="radius-select"
-                      value={radiusKm}
-                      onChange={(e) => setRadiusKm(Number(e.target.value))}
-                      className="min-h-[36px] rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] px-2.5 text-xs font-medium text-[#18181B]"
-                    >
-                      <option value={10}>10 كم</option>
-                      <option value={25}>25 كم</option>
-                      <option value={50}>50 كم</option>
-                      <option value={100}>100 كم</option>
-                    </select>
                   </div>
                 </div>
-              )}
 
-              {/* Youth Houses Search & Wilaya Filters */}
-              {activeTab === 'youth_houses' && (
-                <div className="mt-4 space-y-3 border-b border-[#F1EDE6] pb-4">
-                  <div className="relative">
-                    <Search
-                      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]"
-                      aria-hidden="true"
-                    />
-                    <input
-                      type="search"
-                      aria-label="ابحث عن دار شباب أو ولاية"
-                      value={yhQuery}
-                      onChange={(e) => setYhQuery(e.target.value)}
-                      placeholder="ابحث بالولاية أو اسم الدار (مثال: وهران، تمنراست)"
-                      className="w-full min-h-[42px] rounded-xl border border-[#E4DFD5] bg-[#FAF8F5] pr-9 pl-3 text-xs text-[#18181B] focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="تصفية حسب الإقليم">
-                    {YOUTH_HOUSE_REGIONS.map((reg) => (
-                      <button
-                        key={reg.id}
-                        type="button"
-                        onClick={() => setYhRegion(reg.id)}
-                        className={`min-h-[36px] rounded-lg px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
-                          yhRegion === reg.id
-                            ? 'bg-[#1E3A8A] text-white'
-                            : 'bg-[#FAF8F5] text-[#52525B] hover:bg-[#F1EDE6] hover:text-[#18181B]'
-                        }`}
-                      >
-                        {reg.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 text-xs text-[#52525B]">
-                    <label htmlFor="wilaya-select" className="font-medium shrink-0">
-                      الولاية
-                    </label>
+                {/* Max 3 Concise Filters: Time/Day, Session Format, Vibe / Near Me */}
+                {activeTab === 'nearby' && (
+                  <div className="mt-3.5 grid grid-cols-3 gap-2 border-b border-[#E7E5E4] pb-3.5">
                     <select
-                      id="wilaya-select"
-                      value={yhWilaya}
-                      onChange={(e) => setYhWilaya(e.target.value)}
-                      className="w-full max-w-[210px] min-h-[36px] rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] px-2.5 text-xs font-medium text-[#18181B]"
+                      aria-label="الوقت واليوم"
+                      value={timeFilter}
+                      onChange={(e) => setTimeFilter(e.target.value as 'all' | 'today' | 'week')}
+                      className="min-h-[38px] rounded-xl border border-[#E7E5E4] bg-[#F5F5F4] px-2 text-xs font-medium text-[#022C22] focus:border-[#064E3B] focus:outline-none"
                     >
-                      <option value="all">جميع الولايات (69)</option>
-                      {ALGERIA_YOUTH_HOUSES.map((h) => (
-                        <option key={h.id} value={h.wilayaCode}>
-                          {h.wilayaCode} — {h.wilayaName}
+                      <option value="all">كل الأوقات</option>
+                      <option value="today">اليوم</option>
+                      <option value="week">هذا الأسبوع</option>
+                    </select>
+
+                    <select
+                      aria-label="نوع وصيغة اللقاء"
+                      value={formatFilter}
+                      onChange={(e) => setFormatFilter(e.target.value as MeetupFormat | 'all')}
+                      className="min-h-[38px] rounded-xl border border-[#E7E5E4] bg-[#F5F5F4] px-2 text-xs font-medium text-[#022C22] focus:border-[#064E3B] focus:outline-none"
+                    >
+                      <option value="all">كل الأنواع</option>
+                      {MEETUP_FORMATS.map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.label}
+                        </option>
+                      ))}
+                    </select>
+
+                    <select
+                      aria-label="الأجواء والقرب"
+                      value={vibeFilter}
+                      onChange={(e) => setVibeFilter(e.target.value as MeetupVibe | 'all')}
+                      className="min-h-[38px] rounded-xl border border-[#E7E5E4] bg-[#F5F5F4] px-2 text-xs font-medium text-[#022C22] focus:border-[#064E3B] focus:outline-none"
+                    >
+                      <option value="all">كل الأجواء</option>
+                      {VIBE_OPTIONS.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.label}
                         </option>
                       ))}
                     </select>
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* Sidebar Body List */}
-              <div className="mt-3 flex-1 space-y-2.5 overflow-y-auto lg:max-h-[calc(100vh-290px)]">
-                {activeTab === 'youth_houses' ? (
-                  youthHouses.length === 0 ? (
-                    <div className="rounded-xl border border-[#E4DFD5] bg-[#FAF8F5] p-6 text-center">
-                      <Building2 className="mx-auto h-6 w-6 text-[#1E3A8A]" aria-hidden="true" />
-                      <p className="mt-2 text-sm font-semibold text-[#18181B]">
-                        لا توجد نتائج مطابقة
-                      </p>
-                      <p className="mt-1 text-xs text-[#52525B]">
-                        جرّب تغيير الولاية أو مسح عبارة البحث لعرض جميع دور الشباب.
-                      </p>
+                {/* Youth Houses Filters */}
+                {activeTab === 'youth_houses' && (
+                  <div className="mt-4 space-y-3 border-b border-[#E7E5E4] pb-4">
+                    <div className="relative">
+                      <Search
+                        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#78716C]"
+                        aria-hidden="true"
+                      />
+                      <input
+                        type="search"
+                        aria-label="ابحث عن دار شباب أو ولاية"
+                        value={yhQuery}
+                        onChange={(e) => setYhQuery(e.target.value)}
+                        placeholder="ابحث بالولاية أو اسم الدار (مثال: ميلة، وهران)"
+                        className="w-full min-h-[42px] rounded-xl border border-[#E7E5E4] bg-[#F5F5F4] pr-9 pl-3 text-xs text-[#022C22] focus:border-[#064E3B] focus:bg-white focus:outline-none"
+                      />
                     </div>
-                  ) : (
-                    youthHouses.map((house) => {
-                      const isSelected = house.id === selectedYouthHouseId;
-                      return (
-                        <article
-                          key={house.id}
-                          className={`rounded-xl border p-3.5 transition-colors ${
-                            isSelected
-                              ? 'border-[#1E3A8A] bg-[#FAF8F5]'
-                              : 'border-[#E4DFD5] bg-white hover:bg-[#FAF8F5]'
+
+                    <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="تصفية حسب الإقليم">
+                      {YOUTH_HOUSE_REGIONS.map((reg) => (
+                        <button
+                          key={reg.id}
+                          type="button"
+                          onClick={() => setYhRegion(reg.id)}
+                          className={`min-h-[34px] rounded-lg px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+                            yhRegion === reg.id
+                              ? 'bg-[#064E3B] text-white'
+                              : 'bg-[#F5F5F4] text-[#57534E] hover:text-[#022C22]'
                           }`}
                         >
-                          <p className="text-xs text-[#52525B]">
-                            <span className="font-mono font-semibold text-[#1E3A8A]">
-                              ولاية {house.wilayaCode}
-                            </span>
-                            <span aria-hidden="true"> · </span>
-                            <span>{house.wilayaName}</span>
-                            <span aria-hidden="true"> · </span>
-                            <span>{REGION_LABELS[house.region]}</span>
-                            {house.distanceKm !== undefined && (
-                              <>
-                                <span aria-hidden="true"> · </span>
-                                <span className="tabular-nums">{formatDistanceAr(house.distanceKm)}</span>
-                              </>
-                            )}
-                          </p>
-                          <h2 className="mt-1 text-sm font-bold text-[#18181B]">{house.name}</h2>
-                          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-[#52525B]">
-                            <MapPin className="h-3.5 w-3.5 text-[#1E3A8A] shrink-0" aria-hidden="true" />
-                            <span className="truncate">{house.address}</span>
-                          </p>
-                          <p className="mt-1 text-[11px] text-[#71717A]">
-                            {house.activities.join(' · ')}
-                          </p>
+                          {reg.label}
+                        </button>
+                      ))}
+                    </div>
 
-                          <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#F1EDE6] pt-3">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedYouthHouseId(house.id);
-                                setShowYouthHouses(true);
-                                setZoomRequest({
-                                  latitude: house.latitude,
-                                  longitude: house.longitude,
-                                  zoom: 14,
-                                  seq: Date.now(),
-                                });
-                                setMobilePane('map');
-                              }}
-                              className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-[#E4DFD5] bg-[#FAF8F5] px-3 text-xs font-medium text-[#18181B] transition-colors hover:bg-[#F1EDE6] whitespace-nowrap"
-                            >
-                              على الخريطة
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedYouthHouseId(house.id);
-                                setPickedCoords({
-                                  latitude: house.latitude,
-                                  longitude: house.longitude,
-                                });
-                                setCreateInitialLabel(`${house.name} (${house.wilayaName})`);
-                                setIsPickingLocation(false);
-                                setIsCreateModalOpen(true);
-                              }}
-                              className="inline-flex min-h-[40px] flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#1E40AF] active:scale-[0.98] whitespace-nowrap"
-                            >
-                              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>أنشئ لقاءً هنا</span>
-                            </button>
-                          </div>
-                        </article>
-                      );
-                    })
-                  )
-                ) : isLoadingEvents ? (
-                  <div className="flex items-center justify-center py-12 text-xs text-[#52525B]">
-                    <Loader2 className="ml-2 h-4 w-4 animate-spin text-[#C2410C]" aria-hidden="true" />
-                    <span>جاري البحث عن نقاط قريبة...</span>
-                  </div>
-                ) : eventsError ? (
-                  <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-800">
-                    {eventsError}
-                  </div>
-                ) : displayedList.length === 0 ? (
-                  <div className="rounded-xl border border-[#E4DFD5] bg-[#FAF8F5] p-6 text-center">
-                    <Compass className="mx-auto h-6 w-6 text-[#C2410C]" aria-hidden="true" />
-                    <p className="mt-2 text-sm font-semibold text-[#18181B]">
-                      لا توجد خرجات مطابقة في هذا النطاق
-                    </p>
-                    <p className="mt-1 text-xs text-[#52525B]">
-                      وسّع نطاق البحث أو انقر على الخريطة لإنشاء نقطة لقاء جديدة.
-                    </p>
-                  </div>
-                ) : (
-                  displayedList.map((ev) => {
-                    const cat = CATEGORY_MAP[ev.category];
-                    const isSelected = ev.id === selectedEventId;
-                    return (
-                      <article
-                        key={ev.id}
-                        className={`rounded-xl border p-3.5 transition-colors ${
-                          isSelected
-                            ? 'border-[#C2410C] bg-[#FAF8F5]'
-                            : 'border-[#E4DFD5] bg-white hover:bg-[#FAF8F5]'
-                        }`}
+                    <div className="flex items-center justify-between gap-2 text-xs text-[#57534E]">
+                      <label htmlFor="wilaya-select" className="font-medium shrink-0">
+                        الولاية
+                      </label>
+                      <select
+                        id="wilaya-select"
+                        value={yhWilaya}
+                        onChange={(e) => setYhWilaya(e.target.value)}
+                        className="w-full max-w-[210px] min-h-[36px] rounded-lg border border-[#E7E5E4] bg-[#F5F5F4] px-2.5 text-xs font-medium text-[#022C22]"
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="text-xs text-[#52525B]">
-                              <span>{cat?.label}</span>
-                              {ev.distanceKm !== undefined && (
+                        <option value="all">جميع الولايات (69)</option>
+                        {ALGERIA_YOUTH_HOUSES.map((h) => (
+                          <option key={h.id} value={h.wilayaCode}>
+                            {h.wilayaCode} — {h.wilayaName}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                )}
+
+                {/* Sidebar Body List */}
+                <div className="mt-3 flex-1 space-y-2.5 overflow-y-auto lg:max-h-[calc(100vh-280px)]">
+                  {activeTab === 'youth_houses' ? (
+                    youthHouses.length === 0 ? (
+                      <div className="rounded-xl border border-[#E7E5E4] bg-[#F5F5F4] p-6 text-center">
+                        <Building2 className="mx-auto h-6 w-6 text-[#064E3B]" aria-hidden="true" />
+                        <p className="mt-2 text-sm font-semibold text-[#022C22]">
+                          لا توجد نتائج مطابقة
+                        </p>
+                      </div>
+                    ) : (
+                      youthHouses.map((house) => {
+                        const isSelected = house.id === selectedYouthHouseId;
+                        return (
+                          <article
+                            key={house.id}
+                            className={`rounded-xl border p-3.5 transition-colors ${
+                              isSelected
+                                ? 'border-[#064E3B] bg-[#ECFDF5]/40'
+                                : 'border-[#E7E5E4] bg-white hover:bg-[#F5F5F4]'
+                            }`}
+                          >
+                            <p className="text-xs text-[#57534E]">
+                              <span className="font-mono font-semibold text-[#064E3B]">
+                                ولاية {house.wilayaCode}
+                              </span>
+                              <span aria-hidden="true"> · </span>
+                              <span>{house.wilayaName}</span>
+                              <span aria-hidden="true"> · </span>
+                              <span>{REGION_LABELS[house.region]}</span>
+                              {house.distanceKm !== undefined && (
                                 <>
                                   <span aria-hidden="true"> · </span>
-                                  <span className="tabular-nums">{formatDistanceAr(ev.distanceKm)}</span>
-                                </>
-                              )}
-                              {ev.userRsvpStatus === 'going' && (
-                                <>
-                                  <span aria-hidden="true"> · </span>
-                                  <span className="font-semibold text-[#047857]">مؤكد حضورك</span>
+                                  <span className="tabular-nums">{formatDistanceAr(house.distanceKm)}</span>
                                 </>
                               )}
                             </p>
-                            <h2 className="mt-1 text-sm font-bold text-[#18181B]">
+                            <h2 className="mt-1 text-sm font-bold text-[#022C22]">{house.name}</h2>
+                            <p className="mt-1 flex items-center gap-1.5 text-xs text-[#57534E]">
+                              <MapPin className="h-3.5 w-3.5 text-[#064E3B] shrink-0" aria-hidden="true" />
+                              <span className="truncate">{house.address}</span>
+                            </p>
+
+                            <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#E7E5E4] pt-3">
                               <button
                                 type="button"
-                                onClick={() => navigateTo(`/e/${encodeURIComponent(ev.slug)}`)}
-                                className="text-right hover:text-[#C2410C] hover:underline"
+                                onClick={() => {
+                                  setSelectedYouthHouseId(house.id);
+                                  setShowYouthHouses(true);
+                                  setZoomRequest({
+                                    latitude: house.latitude,
+                                    longitude: house.longitude,
+                                    zoom: 14,
+                                    seq: Date.now(),
+                                  });
+                                  setMobilePane('map');
+                                }}
+                                className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-[#E7E5E4] bg-[#F5F5F4] px-3 text-xs font-medium text-[#022C22] hover:bg-[#E7E5E4]/60 whitespace-nowrap"
                               >
-                                {ev.title}
+                                على الخريطة
                               </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedYouthHouseId(house.id);
+                                  setPickedCoords({
+                                    latitude: house.latitude,
+                                    longitude: house.longitude,
+                                  });
+                                  setCreateInitialLabel(`${house.name} (${house.wilayaName})`);
+                                  setCreateInitialVenueId(
+                                    house.wilayaCode === '43' ? 'ven_mila_yh_43' : `ven_${house.id}`
+                                  );
+                                  setIsPickingLocation(false);
+                                  setIsCreateModalOpen(true);
+                                }}
+                                className="inline-flex min-h-[40px] flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-xl bg-[#064E3B] px-3.5 text-xs font-semibold text-white hover:bg-[#022C22] whitespace-nowrap"
+                              >
+                                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>أنشئ لقاءً هنا</span>
+                              </button>
+                            </div>
+                          </article>
+                        );
+                      })
+                    )
+                  ) : isLoadingMeetups ? (
+                    <div className="flex items-center justify-center py-12 text-xs text-[#57534E]">
+                      <Loader2 className="ml-2 h-4 w-4 animate-spin text-[#064E3B]" aria-hidden="true" />
+                      <span>جاري جلب اللقاءات المركزة...</span>
+                    </div>
+                  ) : meetupsError ? (
+                    <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-800">
+                      {meetupsError}
+                    </div>
+                  ) : meetups.length === 0 ? (
+                    <div className="rounded-xl border border-[#E7E5E4] bg-[#F5F5F4] p-6 text-center">
+                      <Compass className="mx-auto h-6 w-6 text-[#064E3B]" aria-hidden="true" />
+                      <p className="mt-2 text-sm font-semibold text-[#022C22]">
+                        لا توجد لقاءات مطابقة في هذا النطاق
+                      </p>
+                      <p className="mt-1 text-xs text-[#57534E]">
+                        جرّب تغيير الفلاتر أو أنشئ لقاءً جديداً في دار شباب أو مقهى هادئ.
+                      </p>
+                    </div>
+                  ) : (
+                    /* Anti-Clutter Meetup Card: ONLY 4 Key Elements */
+                    meetups.map((m) => {
+                      const isSelected = m.id === selectedEventId;
+                      return (
+                        <article
+                          key={m.id}
+                          onMouseEnter={() => setSelectedEventId(m.id)}
+                          className={`rounded-xl border transition-colors ${
+                            isSelected
+                              ? 'border-[#064E3B] bg-[#ECFDF5]/40'
+                              : 'border-[#E7E5E4] bg-white hover:bg-[#F5F5F4]'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedEventId(m.id);
+                              setCenter({ latitude: m.latitude, longitude: m.longitude });
+                              navigateTo(`/e/${encodeURIComponent(m.slug)}`);
+                            }}
+                            className="block w-full p-4 text-right"
+                          >
+                            {/* 1. Single Topic */}
+                            <h2 className="text-sm font-bold leading-snug text-[#022C22]">
+                              {m.singleTopic}
                             </h2>
-                          </div>
-                        </div>
 
-                        <div className="mt-2 space-y-1 text-xs text-[#52525B]">
-                          <p className="flex items-center gap-1.5">
-                            <MapPin className="h-3.5 w-3.5 text-[#C2410C] shrink-0" aria-hidden="true" />
-                            <span className="truncate">{ev.locationLabel}</span>
-                          </p>
-                          <p className="flex items-center gap-1.5">
-                            <Calendar className="h-3.5 w-3.5 text-[#71717A] shrink-0" aria-hidden="true" />
-                            <span>{formatArabicDateTime(ev.startsAt)}</span>
-                          </p>
-                        </div>
+                            {/* 2. Duration & Time + 3. Unboxed Format/Vibe Tag + 4. Remaining Spots */}
+                            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#57534E]">
+                              <p className="flex flex-wrap items-center gap-1.5">
+                                <span>{formatArabicDateTime(m.startsAt)}</span>
+                                <span aria-hidden="true">·</span>
+                                <span>{formatDurationAr(m.durationMinutes)}</span>
+                                <span aria-hidden="true">·</span>
+                                <span className="font-semibold text-[#064E3B]">
+                                  {MEETUP_FORMAT_MAP[m.formatType]?.shortLabel || VIBE_MAP[m.vibeTag]?.label}
+                                </span>
+                                {m.distanceKm !== undefined && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="tabular-nums">{formatDistanceAr(m.distanceKm)}</span>
+                                  </>
+                                )}
+                              </p>
 
-                        <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#F1EDE6] pt-2.5">
-                          <span className="inline-flex items-center gap-1.5 text-xs font-medium tabular-nums text-[#3F3F46]">
-                            <Users className="h-3.5 w-3.5 text-[#71717A]" aria-hidden="true" />
-                            {ev.maxAttendees
-                              ? `${ev.goingCount} / ${ev.maxAttendees}`
-                              : `${ev.goingCount} مشارك`}
-                          </span>
+                              <span
+                                className={`tabular-nums font-semibold ${
+                                  m.spotsLeft > 0 ? 'text-[#022C22]' : 'text-[#B45309]'
+                                }`}
+                              >
+                                {m.spotsLeft > 0 ? `باقي ${m.spotsLeft} أماكن` : 'مكتمل'}
+                              </span>
+                            </div>
+                          </button>
+                        </article>
+                      );
+                    })
+                  )}
+                </div>
+              </aside>
 
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedEventId(ev.id);
-                                setCenter({ latitude: ev.latitude, longitude: ev.longitude });
-                                setMobilePane('map');
-                              }}
-                              className="min-h-[36px] rounded-lg px-2.5 text-xs font-medium text-[#52525B] hover:bg-[#F1EDE6] hover:text-[#18181B]"
-                            >
-                              على الخريطة
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => navigateTo(`/e/${encodeURIComponent(ev.slug)}`)}
-                              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-[#C2410C]/10 px-3 text-xs font-semibold text-[#C2410C] hover:bg-[#C2410C]/20"
-                            >
-                              {ev.userRsvpStatus === 'going' && (
-                                <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                              )}
-                              <span>التفاصيل</span>
-                            </button>
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })
-                )}
-              </div>
-            </aside>
-
-            {/* Interactive Map Pane */}
-            <section
-              className={`h-[calc(100dvh-175px)] min-h-[460px] sm:min-h-[520px] lg:sticky lg:top-20 lg:col-span-7 xl:col-span-8 lg:h-[calc(100vh-112px)] lg:min-h-[540px] lg:max-h-[780px] ${
-                mobilePane === 'map' ? 'block' : 'hidden lg:block'
-              }`}
-            >
-              <MapViewport
-                center={center}
-                radiusKm={radiusKm}
-                showRadiusCircle={activeTab === 'nearby'}
-                zoomRequest={zoomRequest}
-                fitAlgeriaSeq={fitAlgeriaSeq}
-                events={events}
-                youthHouses={youthHouses}
-                showYouthHouses={showYouthHouses}
-                selectedEventId={selectedEventId}
-                selectedYouthHouseId={selectedYouthHouseId}
-                isPickingLocation={isPickingLocation}
-                pickedCoords={pickedCoords}
-                onToggleYouthHouses={() => setShowYouthHouses((prev) => !prev)}
-                onFitAlgeria={() => {
-                  setShowYouthHouses(true);
-                  setFitAlgeriaSeq((n) => n + 1);
-                }}
-                onStartPickMode={handleStartPickMode}
-                onCancelPickMode={() => setIsPickingLocation(false)}
-                onPickedCoordsChange={setPickedCoords}
-                onConfirmPickedLocation={handleConfirmPickedLocation}
-                onSelectEvent={(ev) => {
-                  setSelectedEventId(ev ? ev.id : null);
-                  if (ev) setSelectedYouthHouseId(null);
-                }}
-                onSelectYouthHouse={(house) => {
-                  setSelectedYouthHouseId(house ? house.id : null);
-                  if (house) setSelectedEventId(null);
-                }}
-                onCreateAtYouthHouse={(house) => {
-                  setSelectedYouthHouseId(house.id);
-                  setSelectedEventId(null);
-                  setPickedCoords({ latitude: house.latitude, longitude: house.longitude });
-                  setCreateInitialLabel(`${house.name} (${house.wilayaName})`);
-                  setIsPickingLocation(false);
-                  setIsCreateModalOpen(true);
-                }}
-                onOpenEventPage={(slug) => navigateTo(`/e/${encodeURIComponent(slug)}`)}
-                onCenterToMyLocation={handleCenterToMyLocation}
-                onSearchArea={(coords) => setCenter(coords)}
-              />
-            </section>
-          </div>
+              {/* Interactive Map Pane */}
+              <section
+                className={`h-[calc(100dvh-175px)] min-h-[460px] sm:min-h-[520px] lg:sticky lg:top-20 lg:col-span-7 xl:col-span-8 lg:h-[calc(100vh-112px)] lg:min-h-[540px] lg:max-h-[780px] ${
+                  mobilePane === 'map' ? 'block' : 'hidden lg:block'
+                }`}
+              >
+                <MapViewport
+                  center={center}
+                  radiusKm={radiusKm}
+                  showRadiusCircle={activeTab === 'nearby'}
+                  zoomRequest={zoomRequest}
+                  fitAlgeriaSeq={fitAlgeriaSeq}
+                  events={meetups}
+                  youthHouses={youthHouses}
+                  showYouthHouses={showYouthHouses}
+                  selectedEventId={selectedEventId}
+                  selectedYouthHouseId={selectedYouthHouseId}
+                  isPickingLocation={isPickingLocation}
+                  pickedCoords={pickedCoords}
+                  onToggleYouthHouses={() => setShowYouthHouses((prev) => !prev)}
+                  onFitAlgeria={() => {
+                    setShowYouthHouses(true);
+                    setFitAlgeriaSeq((n) => n + 1);
+                  }}
+                  onStartPickMode={handleStartPickMode}
+                  onCancelPickMode={() => setIsPickingLocation(false)}
+                  onPickedCoordsChange={setPickedCoords}
+                  onConfirmPickedLocation={handleConfirmPickedLocation}
+                  onSelectEvent={(ev) => {
+                    setSelectedEventId(ev ? ev.id : null);
+                    if (ev) setSelectedYouthHouseId(null);
+                  }}
+                  onSelectYouthHouse={(house) => {
+                    setSelectedYouthHouseId(house ? house.id : null);
+                    if (house) setSelectedEventId(null);
+                  }}
+                  onCreateAtYouthHouse={(house) => {
+                    setSelectedYouthHouseId(house.id);
+                    setSelectedEventId(null);
+                    setPickedCoords({ latitude: house.latitude, longitude: house.longitude });
+                    setCreateInitialLabel(`${house.name} (${house.wilayaName})`);
+                    setCreateInitialVenueId(house.wilayaCode === '43' ? 'ven_mila_yh_43' : `ven_${house.id}`);
+                    setIsPickingLocation(false);
+                    setIsCreateModalOpen(true);
+                  }}
+                  onOpenEventPage={(slug) => navigateTo(`/e/${encodeURIComponent(slug)}`)}
+                  onCenterToMyLocation={handleCenterToMyLocation}
+                  onSearchArea={(coords) => setCenter(coords)}
+                />
+              </section>
+            </div>
+          )}
         </main>
       )}
 
@@ -917,7 +957,14 @@ export default function App() {
         isOpen={isCreateModalOpen}
         initialCoords={pickedCoords || center}
         initialLocationLabel={createInitialLabel}
-        isSubmitting={isCreatingEvent}
+        initialVenueId={createInitialVenueId}
+        selectedCity={
+          yhWilaya !== 'all'
+            ? ALGERIA_YOUTH_HOUSES.find((h) => h.wilayaCode === yhWilaya)?.wilayaName || 'ميلة'
+            : currentUser?.city || 'ميلة'
+        }
+        venues={ALL_VENUES}
+        isSubmitting={isCreatingMeetup}
         errorMessage={createError}
         onClose={() => setIsCreateModalOpen(false)}
         onRequestPickOnMap={() => {
@@ -925,7 +972,16 @@ export default function App() {
           setIsPickingLocation(true);
           setMobilePane('map');
         }}
-        onSubmit={submitCreateEvent}
+        onSubmit={submitCreateMeetup}
+      />
+
+      <OnboardingPreferencesModal
+        isOpen={isPrefsModalOpen}
+        currentUser={currentUser}
+        isSaving={isSavingPrefs}
+        errorMessage={prefsError}
+        onClose={() => setIsPrefsModalOpen(false)}
+        onSave={handleSavePreferences}
       />
 
       <OtpAuthModal

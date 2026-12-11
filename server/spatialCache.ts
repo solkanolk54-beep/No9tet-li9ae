@@ -10,7 +10,7 @@ export interface SpatialQueryParams {
   latitude: number;
   longitude: number;
   radiusKm: number;
-  category?: EventCategory | 'all';
+  category?: string;
 }
 
 export class VersionedSpatialCache {

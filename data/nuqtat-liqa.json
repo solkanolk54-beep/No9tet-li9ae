@@ -1,244 +1,1589 @@
 {
+  "schemaVersion": 2,
   "users": [
     {
       "id": "usr_seed_1",
       "identifier": "amine@nuqtatliqa.dz",
       "displayName": "أمين بن علي",
       "avatarInitials": "أب",
-      "createdAt": "2026-12-05T17:06:53.358Z"
+      "city": "ميلة",
+      "interests": [
+        "focus_study",
+        "projects_skills"
+      ],
+      "availableSlots": [
+        "fri_afternoon",
+        "sat_morning"
+      ],
+      "prefersBuddyOnFirstVisit": false,
+      "quietMode": false,
+      "createdAt": "2026-12-06T13:41:59.263Z"
     },
     {
       "id": "usr_seed_2",
       "identifier": "sarah@nuqtatliqa.dz",
       "displayName": "سارة بوزيدي",
       "avatarInitials": "سب",
-      "createdAt": "2026-12-06T17:06:53.358Z"
+      "city": "ميلة",
+      "interests": [
+        "culture_community",
+        "focus_study"
+      ],
+      "availableSlots": [
+        "sat_morning",
+        "thu_evening"
+      ],
+      "prefersBuddyOnFirstVisit": true,
+      "quietMode": false,
+      "createdAt": "2026-12-07T13:41:59.263Z"
     },
     {
       "id": "usr_seed_3",
       "identifier": "karim@nuqtatliqa.dz",
       "displayName": "كريم منصوري",
       "avatarInitials": "كم",
-      "createdAt": "2026-12-07T17:06:53.358Z"
+      "city": "ميلة",
+      "interests": [
+        "projects_skills",
+        "sports_movement"
+      ],
+      "availableSlots": [
+        "fri_afternoon",
+        "tue_evening"
+      ],
+      "prefersBuddyOnFirstVisit": false,
+      "quietMode": false,
+      "createdAt": "2026-12-08T13:41:59.263Z"
     },
     {
       "id": "usr_seed_4",
       "identifier": "yasmine@nuqtatliqa.dz",
       "displayName": "ياسمين بلقاسم",
       "avatarInitials": "يب",
-      "createdAt": "2026-12-08T17:06:53.358Z"
+      "city": "ميلة",
+      "interests": [
+        "projects_skills",
+        "focus_study"
+      ],
+      "availableSlots": [
+        "sat_afternoon",
+        "sun_evening"
+      ],
+      "prefersBuddyOnFirstVisit": false,
+      "quietMode": false,
+      "createdAt": "2026-12-09T13:41:59.263Z"
     },
     {
       "id": "usr_seed_5",
       "identifier": "youcef@nuqtatliqa.dz",
       "displayName": "يوسف مرابط",
       "avatarInitials": "يم",
-      "createdAt": "2026-12-09T17:06:53.358Z"
+      "city": "ميلة",
+      "interests": [
+        "sports_movement",
+        "culture_community"
+      ],
+      "availableSlots": [
+        "fri_morning",
+        "sat_afternoon"
+      ],
+      "prefersBuddyOnFirstVisit": true,
+      "quietMode": false,
+      "createdAt": "2026-12-10T13:41:59.263Z"
     },
     {
-      "id": "usr_ab95fd2d-f57",
-      "identifier": "0661223344",
-      "displayName": "ياسين بن عمر",
-      "avatarInitials": "يب",
-      "createdAt": "2026-12-10T17:08:54.967Z"
+      "id": "usr_seed_6",
+      "identifier": "nadia@nuqtatliqa.dz",
+      "displayName": "نادية رحماني",
+      "avatarInitials": "نر",
+      "city": "ميلة",
+      "interests": [
+        "culture_community"
+      ],
+      "availableSlots": [
+        "fri_afternoon"
+      ],
+      "prefersBuddyOnFirstVisit": false,
+      "quietMode": false,
+      "createdAt": "2026-12-10T13:41:59.263Z"
     },
     {
-      "id": "usr_00f49790-24c",
-      "identifier": "0770112233",
-      "displayName": "سارة منصوري",
-      "avatarInitials": "سم",
-      "createdAt": "2026-12-10T17:18:44.150Z"
+      "id": "usr_seed_7",
+      "identifier": "bilal@nuqtatliqa.dz",
+      "displayName": "بلال شريف",
+      "avatarInitials": "بش",
+      "city": "ميلة",
+      "interests": [
+        "focus_study"
+      ],
+      "availableSlots": [
+        "sat_morning"
+      ],
+      "prefersBuddyOnFirstVisit": false,
+      "quietMode": false,
+      "createdAt": "2026-12-10T13:41:59.263Z"
     },
     {
-      "id": "usr_a6a74a4f-41e",
-      "identifier": "solkanolk54@gmail.com",
-      "displayName": "صلاح الدين",
-      "avatarInitials": "صا",
-      "createdAt": "2026-12-10T18:00:22.165Z"
+      "id": "usr_seed_8",
+      "identifier": "ines@nuqtatliqa.dz",
+      "displayName": "إيناس قاسمي",
+      "avatarInitials": "إق",
+      "city": "ميلة",
+      "interests": [
+        "focus_study"
+      ],
+      "availableSlots": [
+        "sat_morning"
+      ],
+      "prefersBuddyOnFirstVisit": false,
+      "quietMode": false,
+      "createdAt": "2026-12-10T13:41:59.263Z"
+    },
+    {
+      "id": "usr_ebe4d15b-545",
+      "identifier": "testuser@nuqtatliqa.dz",
+      "displayName": "testuser",
+      "avatarInitials": "te",
+      "city": "ميلة",
+      "interests": [
+        "focus_study",
+        "projects_skills"
+      ],
+      "availableSlots": [
+        "fri_afternoon",
+        "sat_morning"
+      ],
+      "prefersBuddyOnFirstVisit": false,
+      "quietMode": false,
+      "createdAt": "2026-12-11T13:43:58.863Z"
+    },
+    {
+      "id": "usr_8a3086fc-ebc",
+      "identifier": "freshuser_mila@nuqtatliqa.dz",
+      "displayName": "freshuser_mila",
+      "avatarInitials": "fr",
+      "city": "ميلة",
+      "interests": [
+        "focus_study",
+        "projects_skills"
+      ],
+      "availableSlots": [
+        "fri_afternoon",
+        "sat_morning"
+      ],
+      "prefersBuddyOnFirstVisit": false,
+      "quietMode": false,
+      "createdAt": "2026-12-11T13:59:44.425Z"
     }
   ],
-  "events": [
+  "venues": [
     {
-      "id": "evt_seed_coffee",
-      "slug": "specialty-coffee-hydra-101",
-      "title": "جلسة قهوة مختصة وتعارف تقني",
-      "description": "تجمع ودي لعشاق القهوة والمطورين في العاصمة لتبادل التجارب حول مشاريع المنتجات الرقمية في أجواء هادئة.",
-      "category": "coffee",
-      "latitude": 36.7485,
-      "longitude": 3.0472,
-      "locationLabel": "حي حيدرة — قرب ساحة رياض الفتح",
-      "startsAt": "2026-12-11T16:30:00.000Z",
-      "maxAttendees": 8,
-      "goingCount": 3,
+      "id": "ven_mila_yh_43",
+      "name": "دار الشباب علي بن نوار — ميلة",
+      "city": "ميلة",
+      "venueType": "youth_center",
+      "addressLabel": "حي المستقبل — وسط مدينة ميلة",
+      "latitude": 36.4503,
+      "longitude": 6.2644,
+      "quietLevel": 4,
+      "wilayaCode": "43"
+    },
+    {
+      "id": "ven_mila_cafe_sour",
+      "name": "مقهى السور الهادئ",
+      "city": "ميلة",
+      "venueType": "cafe",
+      "addressLabel": "قرب السور البيزنطي — وسط ميلة",
+      "latitude": 36.4491,
+      "longitude": 6.2618,
+      "quietLevel": 5,
+      "wilayaCode": "43"
+    },
+    {
+      "id": "ven_mila_culture_mili",
+      "name": "دار الثقافة مبارك الميلي",
+      "city": "ميلة",
+      "venueType": "cultural_hall",
+      "addressLabel": "طريق قسنطينة — ميلة",
+      "latitude": 36.4535,
+      "longitude": 6.2692,
+      "quietLevel": 4,
+      "wilayaCode": "43"
+    },
+    {
+      "id": "ven_mila_open_beniharoun",
+      "name": "ممشى وحديقة بني هارون",
+      "city": "ميلة",
+      "venueType": "open_space",
+      "addressLabel": "المخرج الشمالي نحو سد بني هارون — ميلة",
+      "latitude": 36.4628,
+      "longitude": 6.2785,
+      "quietLevel": 4,
+      "wilayaCode": "43"
+    },
+    {
+      "id": "ven_mila_library",
+      "name": "المكتبة الرئيسية للمطالعة العمومية — ميلة",
+      "city": "ميلة",
+      "venueType": "cultural_hall",
+      "addressLabel": "حي 11 ديسمبر 1960 — ميلة",
+      "latitude": 36.4472,
+      "longitude": 6.2564,
+      "quietLevel": 5,
+      "wilayaCode": "43"
+    },
+    {
+      "id": "ven_mila_cafe_qoba",
+      "name": "فضاء القبة للقراءة والقهوة",
+      "city": "ميلة",
+      "venueType": "cafe",
+      "addressLabel": "ميلة القديمة — قرب المسجد العتيق",
+      "latitude": 36.4519,
+      "longitude": 6.2591,
+      "quietLevel": 5,
+      "wilayaCode": "43"
+    },
+    {
+      "id": "ven_yh_01",
+      "name": "دار الشباب العقيد لطفي — أدرار",
+      "city": "أدرار",
+      "venueType": "youth_center",
+      "addressLabel": "حي السعادة، وسط مدينة أدرار",
+      "latitude": 27.8742,
+      "longitude": -0.2939,
+      "quietLevel": 4,
+      "wilayaCode": "01"
+    },
+    {
+      "id": "ven_yh_02",
+      "name": "دار الشباب الشهيد بومعزة — الشلف",
+      "city": "الشلف",
+      "venueType": "youth_center",
+      "addressLabel": "شارع الاستقلال، وسط مدينة الشلف",
+      "latitude": 36.1653,
+      "longitude": 1.3345,
+      "quietLevel": 4,
+      "wilayaCode": "02"
+    },
+    {
+      "id": "ven_yh_03",
+      "name": "دار الشباب مفدي زكرياء — الأغواط",
+      "city": "الأغواط",
+      "venueType": "youth_center",
+      "addressLabel": "حي المعمورة، الأغواط",
+      "latitude": 33.8,
+      "longitude": 2.8651,
+      "quietLevel": 4,
+      "wilayaCode": "03"
+    },
+    {
+      "id": "ven_yh_04",
+      "name": "دار الشباب العربي بن مهيدي — أم البواقي",
+      "city": "أم البواقي",
+      "venueType": "youth_center",
+      "addressLabel": "حي النصر، أم البواقي",
+      "latitude": 35.8754,
+      "longitude": 7.1135,
+      "quietLevel": 4,
+      "wilayaCode": "04"
+    },
+    {
+      "id": "ven_yh_05",
+      "name": "دار الشباب مصطفى بن بولعيد — باتنة",
+      "city": "باتنة",
+      "venueType": "youth_center",
+      "addressLabel": "طريق تازولت، وسط مدينة باتنة",
+      "latitude": 35.556,
+      "longitude": 6.1741,
+      "quietLevel": 4,
+      "wilayaCode": "05"
+    },
+    {
+      "id": "ven_yh_06",
+      "name": "دار الشباب عبان رمضان — بجاية",
+      "city": "بجاية",
+      "venueType": "youth_center",
+      "addressLabel": "نهج الحرية، قرب ساحة 1 نوفمبر، بجاية",
+      "latitude": 36.7509,
+      "longitude": 5.0567,
+      "quietLevel": 4,
+      "wilayaCode": "06"
+    },
+    {
+      "id": "ven_yh_07",
+      "name": "دار الشباب محمد خيضر — بسكرة",
+      "city": "بسكرة",
+      "venueType": "youth_center",
+      "addressLabel": "وسط مدينة بسكرة، قرب الحديقة العمومية",
+      "latitude": 34.8504,
+      "longitude": 5.7281,
+      "quietLevel": 4,
+      "wilayaCode": "07"
+    },
+    {
+      "id": "ven_yh_08",
+      "name": "دار الشباب ديدوش مراد — بشار",
+      "city": "بشار",
+      "venueType": "youth_center",
+      "addressLabel": "شارع جبهة التحرير الوطني، بشار",
+      "latitude": 31.6167,
+      "longitude": -2.2167,
+      "quietLevel": 4,
+      "wilayaCode": "08"
+    },
+    {
+      "id": "ven_yh_09",
+      "name": "دار الشباب أول نوفمبر — البليدة",
+      "city": "البليدة",
+      "venueType": "youth_center",
+      "addressLabel": "حي أولاد يعيش، البليدة",
+      "latitude": 36.47,
+      "longitude": 2.8277,
+      "quietLevel": 4,
+      "wilayaCode": "09"
+    },
+    {
+      "id": "ven_yh_10",
+      "name": "دار الشباب سي الحواس — البويرة",
+      "city": "البويرة",
+      "venueType": "youth_center",
+      "addressLabel": "القطب الحضري، وسط مدينة البويرة",
+      "latitude": 36.3749,
+      "longitude": 3.902,
+      "quietLevel": 4,
+      "wilayaCode": "10"
+    },
+    {
+      "id": "ven_yh_11",
+      "name": "دار الشباب الهقار — تمنراست",
+      "city": "تمنراست",
+      "venueType": "youth_center",
+      "addressLabel": "حي سرسوف، تمنراست",
+      "latitude": 22.785,
+      "longitude": 5.5228,
+      "quietLevel": 4,
+      "wilayaCode": "11"
+    },
+    {
+      "id": "ven_yh_12",
+      "name": "دار الشباب الشيخ العربي التبسي — تبسة",
+      "city": "تبسة",
+      "venueType": "youth_center",
+      "addressLabel": "حي المرجى، تبسة",
+      "latitude": 35.4042,
+      "longitude": 8.1242,
+      "quietLevel": 4,
+      "wilayaCode": "12"
+    },
+    {
+      "id": "ven_yh_13",
+      "name": "دار الشباب أحمد مدغري — تلمسان",
+      "city": "تلمسان",
+      "venueType": "youth_center",
+      "addressLabel": "حي إمامة، تلمسان",
+      "latitude": 34.8783,
+      "longitude": -1.315,
+      "quietLevel": 4,
+      "wilayaCode": "13"
+    },
+    {
+      "id": "ven_yh_14",
+      "name": "دار الشباب علي معاشي — تيارت",
+      "city": "تيارت",
+      "venueType": "youth_center",
+      "addressLabel": "وسط مدينة تيارت، شارع 1 نوفمبر",
+      "latitude": 35.371,
+      "longitude": 1.317,
+      "quietLevel": 4,
+      "wilayaCode": "14"
+    },
+    {
+      "id": "ven_yh_15",
+      "name": "دار الشباب مولود معمري — تيزي وزو",
+      "city": "تيزي وزو",
+      "venueType": "youth_center",
+      "addressLabel": "المدينة الجديدة، تيزي وزو",
+      "latitude": 36.7118,
+      "longitude": 4.0459,
+      "quietLevel": 4,
+      "wilayaCode": "15"
+    },
+    {
+      "id": "ven_yh_16",
+      "name": "دار الشباب مصطفى لشرف — الجزائر الوسطى",
+      "city": "الجزائر",
+      "venueType": "youth_center",
+      "addressLabel": "نهج محمد الخامس، الجزائر الوسطى",
+      "latitude": 36.7689,
+      "longitude": 3.0532,
+      "quietLevel": 4,
+      "wilayaCode": "16"
+    },
+    {
+      "id": "ven_yh_17",
+      "name": "دار الشباب حاشي عبد الرحمان — الجلفة",
+      "city": "الجلفة",
+      "venueType": "youth_center",
+      "addressLabel": "حي بربيح، الجلفة",
+      "latitude": 34.6728,
+      "longitude": 3.263,
+      "quietLevel": 4,
+      "wilayaCode": "17"
+    },
+    {
+      "id": "ven_yh_18",
+      "name": "دار الشباب فرحات عباس — جيجل",
+      "city": "جيجل",
+      "venueType": "youth_center",
+      "addressLabel": "شارع أول نوفمبر، وسط جيجل",
+      "latitude": 36.8206,
+      "longitude": 5.7667,
+      "quietLevel": 4,
+      "wilayaCode": "18"
+    },
+    {
+      "id": "ven_yh_19",
+      "name": "دار الشباب البشير الإبراهيمي — سطيف",
+      "city": "سطيف",
+      "venueType": "youth_center",
+      "addressLabel": "حي 1014 مسكن، سطيف",
+      "latitude": 36.1911,
+      "longitude": 5.4137,
+      "quietLevel": 4,
+      "wilayaCode": "19"
+    },
+    {
+      "id": "ven_yh_20",
+      "name": "دار الشباب مولاي مصطفى — سعيدة",
+      "city": "سعيدة",
+      "venueType": "youth_center",
+      "addressLabel": "حي النصر، سعيدة",
+      "latitude": 34.8303,
+      "longitude": 0.1517,
+      "quietLevel": 4,
+      "wilayaCode": "20"
+    },
+    {
+      "id": "ven_yh_21",
+      "name": "دار الشباب علي منجلي — سكيكدة",
+      "city": "سكيكدة",
+      "venueType": "youth_center",
+      "addressLabel": "وسط مدينة سكيكدة، قرب الساحة البحرية",
+      "latitude": 36.8762,
+      "longitude": 6.9092,
+      "quietLevel": 4,
+      "wilayaCode": "21"
+    },
+    {
+      "id": "ven_yh_22",
+      "name": "دار الشباب كاتب ياسين — سيدي بلعباس",
+      "city": "سيدي بلعباس",
+      "venueType": "youth_center",
+      "addressLabel": "حي سيدي الجيلالي، سيدي بلعباس",
+      "latitude": 35.1899,
+      "longitude": -0.6309,
+      "quietLevel": 4,
+      "wilayaCode": "22"
+    },
+    {
+      "id": "ven_yh_23",
+      "name": "دار الشباب الإخوة ساعي — عنابة",
+      "city": "عنابة",
+      "venueType": "youth_center",
+      "addressLabel": "ساحة الثورة، وسط مدينة عنابة",
+      "latitude": 36.9,
+      "longitude": 7.7667,
+      "quietLevel": 4,
+      "wilayaCode": "23"
+    },
+    {
+      "id": "ven_yh_24",
+      "name": "دار الشباب هواري بومدين — قالمة",
+      "city": "قالمة",
+      "venueType": "youth_center",
+      "addressLabel": "طريق عنابة، قالمة",
+      "latitude": 36.4621,
+      "longitude": 7.4261,
+      "quietLevel": 4,
+      "wilayaCode": "24"
+    },
+    {
+      "id": "ven_yh_25",
+      "name": "دار الشباب مالك بن نبي — قسنطينة",
+      "city": "قسنطينة",
+      "venueType": "youth_center",
+      "addressLabel": "حي بوصوف، قسنطينة",
+      "latitude": 36.365,
+      "longitude": 6.6147,
+      "quietLevel": 4,
+      "wilayaCode": "25"
+    },
+    {
+      "id": "ven_yh_26",
+      "name": "دار الشباب حسن بن عودة — المدية",
+      "city": "المدية",
+      "venueType": "youth_center",
+      "addressLabel": "حي ثنية الحجر، المدية",
+      "latitude": 36.2642,
+      "longitude": 2.7539,
+      "quietLevel": 4,
+      "wilayaCode": "26"
+    },
+    {
+      "id": "ven_yh_27",
+      "name": "دار الشباب عبد الرحمان بن كحلة — مستغانم",
+      "city": "مستغانم",
+      "venueType": "youth_center",
+      "addressLabel": "حي تجديت، مستغانم",
+      "latitude": 35.9312,
+      "longitude": 0.0892,
+      "quietLevel": 4,
+      "wilayaCode": "27"
+    },
+    {
+      "id": "ven_yh_28",
+      "name": "دار الشباب محمد بوضياف — المسيلة",
+      "city": "المسيلة",
+      "venueType": "youth_center",
+      "addressLabel": "حي إشبيلية، المسيلة",
+      "latitude": 35.7058,
+      "longitude": 4.5419,
+      "quietLevel": 4,
+      "wilayaCode": "28"
+    },
+    {
+      "id": "ven_yh_29",
+      "name": "دار الشباب الأمير عبد القادر — معسكر",
+      "city": "معسكر",
+      "venueType": "youth_center",
+      "addressLabel": "حي باب علي، معسكر",
+      "latitude": 35.3966,
+      "longitude": 0.1403,
+      "quietLevel": 4,
+      "wilayaCode": "29"
+    },
+    {
+      "id": "ven_yh_30",
+      "name": "دار الشباب مفدي زكرياء — ورقلة",
+      "city": "ورقلة",
+      "venueType": "youth_center",
+      "addressLabel": "حي النصر، ورقلة",
+      "latitude": 31.9493,
+      "longitude": 5.325,
+      "quietLevel": 4,
+      "wilayaCode": "30"
+    },
+    {
+      "id": "ven_yh_31",
+      "name": "دار الشباب العقيد عثمان — وهران",
+      "city": "وهران",
+      "venueType": "youth_center",
+      "addressLabel": "نهج الصومام، وسط مدينة وهران",
+      "latitude": 35.6971,
+      "longitude": -0.6308,
+      "quietLevel": 4,
+      "wilayaCode": "31"
+    },
+    {
+      "id": "ven_yh_32",
+      "name": "دار الشباب البشير بوبكر — البيض",
+      "city": "البيض",
+      "venueType": "youth_center",
+      "addressLabel": "حي الشهداء، البيض",
+      "latitude": 33.6832,
+      "longitude": 1.0193,
+      "quietLevel": 4,
+      "wilayaCode": "32"
+    },
+    {
+      "id": "ven_yh_33",
+      "name": "دار الشباب تاسيلي — إليزي",
+      "city": "إليزي",
+      "venueType": "youth_center",
+      "addressLabel": "وسط مدينة إليزي",
+      "latitude": 26.4833,
+      "longitude": 8.4667,
+      "quietLevel": 4,
+      "wilayaCode": "33"
+    },
+    {
+      "id": "ven_yh_34",
+      "name": "دار الشباب الإبراهيمي — برج بوعريريج",
+      "city": "برج بوعريريج",
+      "venueType": "youth_center",
+      "addressLabel": "وسط مدينة برج بوعريريج",
+      "latitude": 36.0732,
+      "longitude": 4.7611,
+      "quietLevel": 4,
+      "wilayaCode": "34"
+    },
+    {
+      "id": "ven_yh_35",
+      "name": "دار الشباب رشيد ميموني — بومرداس",
+      "city": "بومرداس",
+      "venueType": "youth_center",
+      "addressLabel": "حي 11 ديسمبر، بومرداس",
+      "latitude": 36.7664,
+      "longitude": 3.4772,
+      "quietLevel": 4,
+      "wilayaCode": "35"
+    },
+    {
+      "id": "ven_yh_36",
+      "name": "دار الشباب القالة — الطارف",
+      "city": "الطارف",
+      "venueType": "youth_center",
+      "addressLabel": "وسط مدينة الطارف",
+      "latitude": 36.7672,
+      "longitude": 8.3138,
+      "quietLevel": 4,
+      "wilayaCode": "36"
+    },
+    {
+      "id": "ven_yh_37",
+      "name": "دار الشباب الشهيد الحبيب — تندوف",
+      "city": "تندوف",
+      "venueType": "youth_center",
+      "addressLabel": "حي النصر، تندوف",
+      "latitude": 27.6711,
+      "longitude": -8.1474,
+      "quietLevel": 4,
+      "wilayaCode": "37"
+    },
+    {
+      "id": "ven_yh_38",
+      "name": "دار الشباب الونشريس — تيسمسيلت",
+      "city": "تيسمسيلت",
+      "venueType": "youth_center",
+      "addressLabel": "حي عين البرج، تيسمسيلت",
+      "latitude": 35.6072,
+      "longitude": 1.8108,
+      "quietLevel": 4,
+      "wilayaCode": "38"
+    },
+    {
+      "id": "ven_yh_39",
+      "name": "دار الشباب سوف — الوادي",
+      "city": "الوادي",
+      "venueType": "youth_center",
+      "addressLabel": "حي الرمال، الوادي",
+      "latitude": 33.3561,
+      "longitude": 6.8632,
+      "quietLevel": 4,
+      "wilayaCode": "39"
+    },
+    {
+      "id": "ven_yh_40",
+      "name": "دار الشباب عباس لغرور — خنشلة",
+      "city": "خنشلة",
+      "venueType": "youth_center",
+      "addressLabel": "حي النصر، خنشلة",
+      "latitude": 35.4358,
+      "longitude": 7.1433,
+      "quietLevel": 4,
+      "wilayaCode": "40"
+    },
+    {
+      "id": "ven_yh_41",
+      "name": "دار الشباب الباجي مختار — سوق أهراس",
+      "city": "سوق أهراس",
+      "venueType": "youth_center",
+      "addressLabel": "حي 17 أكتوبر، سوق أهراس",
+      "latitude": 36.2864,
+      "longitude": 7.9511,
+      "quietLevel": 4,
+      "wilayaCode": "41"
+    },
+    {
+      "id": "ven_yh_42",
+      "name": "دار الشباب شنوة — تيبازة",
+      "city": "تيبازة",
+      "venueType": "youth_center",
+      "addressLabel": "قرب الميناء الأثري، تيبازة",
+      "latitude": 36.5897,
+      "longitude": 2.4475,
+      "quietLevel": 4,
+      "wilayaCode": "42"
+    },
+    {
+      "id": "ven_yh_44",
+      "name": "دار الشباب جيلالي بونعامة — عين الدفلى",
+      "city": "عين الدفلى",
+      "venueType": "youth_center",
+      "addressLabel": "حي بن يوسف، عين الدفلى",
+      "latitude": 36.264,
+      "longitude": 1.9679,
+      "quietLevel": 4,
+      "wilayaCode": "44"
+    },
+    {
+      "id": "ven_yh_45",
+      "name": "دار الشباب الشيخ بوعمامة — النعامة",
+      "city": "النعامة",
+      "venueType": "youth_center",
+      "addressLabel": "وسط مدينة النعامة",
+      "latitude": 33.2667,
+      "longitude": -0.3167,
+      "quietLevel": 4,
+      "wilayaCode": "45"
+    },
+    {
+      "id": "ven_yh_46",
+      "name": "دار الشباب أحمد زيانة — عين تموشنت",
+      "city": "عين تموشنت",
+      "venueType": "youth_center",
+      "addressLabel": "حي العقيد عثمان، عين تموشنت",
+      "latitude": 35.2975,
+      "longitude": -1.1404,
+      "quietLevel": 4,
+      "wilayaCode": "46"
+    },
+    {
+      "id": "ven_yh_47",
+      "name": "دار الشباب ميزاب — غرداية",
+      "city": "غرداية",
+      "venueType": "youth_center",
+      "addressLabel": "حي ثنية المخزن، غرداية",
+      "latitude": 32.4909,
+      "longitude": 3.6735,
+      "quietLevel": 4,
+      "wilayaCode": "47"
+    },
+    {
+      "id": "ven_yh_48",
+      "name": "دار الشباب بن عودة بن زرجب — غليزان",
+      "city": "غليزان",
+      "venueType": "youth_center",
+      "addressLabel": "حي برمادية، غليزان",
+      "latitude": 35.7373,
+      "longitude": 0.556,
+      "quietLevel": 4,
+      "wilayaCode": "48"
+    },
+    {
+      "id": "ven_yh_49",
+      "name": "دار الشباب قورارة — تيميمون",
+      "city": "تيميمون",
+      "venueType": "youth_center",
+      "addressLabel": "حي القصر القديم، تيميمون",
+      "latitude": 29.2639,
+      "longitude": 0.231,
+      "quietLevel": 4,
+      "wilayaCode": "49"
+    },
+    {
+      "id": "ven_yh_50",
+      "name": "دار الشباب تنزروفت — برج باجي مختار",
+      "city": "برج باجي مختار",
+      "venueType": "youth_center",
+      "addressLabel": "وسط مدينة برج باجي مختار",
+      "latitude": 21.3289,
+      "longitude": 0.9553,
+      "quietLevel": 4,
+      "wilayaCode": "50"
+    },
+    {
+      "id": "ven_yh_51",
+      "name": "دار الشباب الزيبان — أولاد جلال",
+      "city": "أولاد جلال",
+      "venueType": "youth_center",
+      "addressLabel": "شارع أول نوفمبر، أولاد جلال",
+      "latitude": 34.4333,
+      "longitude": 5.0667,
+      "quietLevel": 4,
+      "wilayaCode": "51"
+    },
+    {
+      "id": "ven_yh_52",
+      "name": "دار الشباب الساورة — بني عباس",
+      "city": "بني عباس",
+      "venueType": "youth_center",
+      "addressLabel": "طريق الواحة، بني عباس",
+      "latitude": 30.1322,
+      "longitude": -2.1667,
+      "quietLevel": 4,
+      "wilayaCode": "52"
+    },
+    {
+      "id": "ven_yh_53",
+      "name": "دار الشباب تديكلت — عين صالح",
+      "city": "عين صالح",
+      "venueType": "youth_center",
+      "addressLabel": "حي قصر العرب، عين صالح",
+      "latitude": 27.1935,
+      "longitude": 2.4607,
+      "quietLevel": 4,
+      "wilayaCode": "53"
+    },
+    {
+      "id": "ven_yh_54",
+      "name": "دار الشباب أزواغ — عين قزام",
+      "city": "عين قزام",
+      "venueType": "youth_center",
+      "addressLabel": "وسط مدينة عين قزام",
+      "latitude": 19.5722,
+      "longitude": 5.7689,
+      "quietLevel": 4,
+      "wilayaCode": "54"
+    },
+    {
+      "id": "ven_yh_55",
+      "name": "دار الشباب وادي ريغ — تقرت",
+      "city": "تقرت",
+      "venueType": "youth_center",
+      "addressLabel": "حي المستقبل، تقرت",
+      "latitude": 33.1053,
+      "longitude": 6.058,
+      "quietLevel": 4,
+      "wilayaCode": "55"
+    },
+    {
+      "id": "ven_yh_56",
+      "name": "دار الشباب إيفري — جانت",
+      "city": "جانت",
+      "venueType": "youth_center",
+      "addressLabel": "حي أزلواز، جانت",
+      "latitude": 24.5542,
+      "longitude": 9.4844,
+      "quietLevel": 4,
+      "wilayaCode": "56"
+    },
+    {
+      "id": "ven_yh_57",
+      "name": "دار الشباب الشط — المغير",
+      "city": "المغير",
+      "venueType": "youth_center",
+      "addressLabel": "وسط مدينة المغير",
+      "latitude": 33.9506,
+      "longitude": 5.9242,
+      "quietLevel": 4,
+      "wilayaCode": "57"
+    },
+    {
+      "id": "ven_yh_58",
+      "name": "دار الشباب القليعة — المنيعة",
+      "city": "المنيعة",
+      "venueType": "youth_center",
+      "addressLabel": "حي حاسي القارة، المنيعة",
+      "latitude": 30.5792,
+      "longitude": 2.8792,
+      "quietLevel": 4,
+      "wilayaCode": "58"
+    },
+    {
+      "id": "ven_yh_59",
+      "name": "دار الشباب جبل عمور — أفلو",
+      "city": "أفلو",
+      "venueType": "youth_center",
+      "addressLabel": "حي المستقبل، وسط مدينة أفلو",
+      "latitude": 34.1128,
+      "longitude": 2.1025,
+      "quietLevel": 4,
+      "wilayaCode": "59"
+    },
+    {
+      "id": "ven_yh_60",
+      "name": "دار الشباب الإخوة بن شلال — بريكة",
+      "city": "بريكة",
+      "venueType": "youth_center",
+      "addressLabel": "حي النصر، وسط مدينة بريكة",
+      "latitude": 35.3894,
+      "longitude": 5.3658,
+      "quietLevel": 4,
+      "wilayaCode": "60"
+    },
+    {
+      "id": "ven_yh_61",
+      "name": "دار الشباب فم الصحراء — القنطرة",
+      "city": "القنطرة",
+      "venueType": "youth_center",
+      "addressLabel": "الطريق الوطني رقم 3، القنطرة",
+      "latitude": 35.2206,
+      "longitude": 5.7064,
+      "quietLevel": 4,
+      "wilayaCode": "61"
+    },
+    {
+      "id": "ven_yh_62",
+      "name": "دار الشباب جبل عنق — بئر العاتر",
+      "city": "بئر العاتر",
+      "venueType": "youth_center",
+      "addressLabel": "حي السلام، بئر العاتر",
+      "latitude": 34.7456,
+      "longitude": 8.0608,
+      "quietLevel": 4,
+      "wilayaCode": "62"
+    },
+    {
+      "id": "ven_yh_63",
+      "name": "دار الشباب السهوب الغربية — العريشة",
+      "city": "العريشة",
+      "venueType": "youth_center",
+      "addressLabel": "وسط مدينة العريشة",
+      "latitude": 34.2225,
+      "longitude": -1.2578,
+      "quietLevel": 4,
+      "wilayaCode": "63"
+    },
+    {
+      "id": "ven_yh_64",
+      "name": "دار الشباب الشهيد بلقاسم — قصر الشلالة",
+      "city": "قصر الشلالة",
+      "venueType": "youth_center",
+      "addressLabel": "حي 1 نوفمبر، قصر الشلالة",
+      "latitude": 35.2122,
+      "longitude": 2.3189,
+      "quietLevel": 4,
+      "wilayaCode": "64"
+    },
+    {
+      "id": "ven_yh_65",
+      "name": "دار الشباب سيدي لعجال — عين وسارة",
+      "city": "عين وسارة",
+      "venueType": "youth_center",
+      "addressLabel": "حي محمد بوضياف، عين وسارة",
+      "latitude": 35.4494,
+      "longitude": 2.9056,
+      "quietLevel": 4,
+      "wilayaCode": "65"
+    },
+    {
+      "id": "ven_yh_66",
+      "name": "دار الشباب وادي الليل — مسعد",
+      "city": "مسعد",
+      "venueType": "youth_center",
+      "addressLabel": "حي دمد الأثري، مسعد",
+      "latitude": 34.1544,
+      "longitude": 3.5031,
+      "quietLevel": 4,
+      "wilayaCode": "66"
+    },
+    {
+      "id": "ven_yh_67",
+      "name": "دار الشباب بوغزول — قصر البخاري",
+      "city": "قصر البخاري",
+      "venueType": "youth_center",
+      "addressLabel": "شارع الاستقلال، قصر البخاري",
+      "latitude": 35.8889,
+      "longitude": 2.7492,
+      "quietLevel": 4,
+      "wilayaCode": "67"
+    },
+    {
+      "id": "ven_yh_68",
+      "name": "دار الشباب نصر الدين ديني — بوسعادة",
+      "city": "بوسعادة",
+      "venueType": "youth_center",
+      "addressLabel": "قرب القصر القديم، بوسعادة",
+      "latitude": 35.2142,
+      "longitude": 4.1817,
+      "quietLevel": 4,
+      "wilayaCode": "68"
+    },
+    {
+      "id": "ven_yh_69",
+      "name": "دار الشباب أولاد سيدي الشيخ — الأبيض سيدي الشيخ",
+      "city": "الأبيض سيدي الشيخ",
+      "venueType": "youth_center",
+      "addressLabel": "وسط مدينة الأبيض سيدي الشيخ",
+      "latitude": 32.8931,
+      "longitude": 0.5483,
+      "quietLevel": 4,
+      "wilayaCode": "69"
+    }
+  ],
+  "meetups": [
+    {
+      "id": "mtp_mila_coffee_1",
+      "slug": "mila-coffee-focus-deep-work-101",
+      "venueId": "ven_mila_cafe_sour",
+      "venueName": "مقهى السور الهادئ",
+      "venueType": "cafe",
+      "city": "ميلة",
+      "quietLevel": 5,
+      "seriesId": null,
+      "seriesTitle": null,
+      "seriesWeek": null,
+      "learnActionSplit": false,
+      "singleTopic": "ساعة تركيز بدون هاتف: إنجاز مهمة أسبوعية مؤجلة",
+      "formatType": "coffee_focus",
+      "vibeTag": "quiet_focus",
+      "latitude": 36.4491,
+      "longitude": 6.2618,
+      "locationLabel": "مقهى السور الهادئ — قرب السور البيزنطي، ميلة",
+      "startsAt": "2026-12-11T15:30:00.000Z",
+      "durationMinutes": 90,
+      "maxCapacity": 10,
+      "goingCount": 5,
+      "welcomeNote": "جلسة صامتة مريحة للطلبة والمستقلين. ضع هاتفك جانباً لـ 45 دقيقة وشارك خطوتك الصغيرة في النهاية.",
+      "focusPrompt": "ما الذي يسرق وقتك هذه الأيام؟",
+      "agenda": [
+        {
+          "timeRange": "00–15 د",
+          "title": "تعارف سريع وسؤال الانطلاق",
+          "detail": "كسر الجليد بسؤال واحد: «ما الذي يسرق وقتك هذه الأيام؟»"
+        },
+        {
+          "timeRange": "15–60 د",
+          "title": "تركيز عميق بدون هواتف",
+          "detail": "عمل أو قراءة صامتة لمدة 45 دقيقة في هدوء تام."
+        },
+        {
+          "timeRange": "60–75 د",
+          "title": "مشاركة التقدم (دقيقتان لكل شخص)",
+          "detail": "عرض موجز لما أنجزه كل مشارك خلال الجلسة."
+        },
+        {
+          "timeRange": "75–90 د",
+          "title": "تسجيل خطوة الأسبوع الصغيرة",
+          "detail": "تدوين خطوة واحدة عملية للأيام السبعة القادمة."
+        }
+      ],
+      "status": "upcoming",
       "reportCount": 0,
       "isHidden": false,
       "hostId": "usr_seed_1",
       "hostName": "أمين بن علي",
-      "createdAt": "2026-12-10T15:06:53.358Z"
+      "createdAt": "2026-12-11T11:41:59.263Z"
     },
     {
-      "id": "evt_seed_sports",
-      "slug": "sablettes-evening-run-202",
-      "title": "جري مسائي خفيف على كورنيش الصابلات",
-      "description": "مسافة 5 كم بوتيرة مريحة تناسب الجميع، مع استراحة شاي وإطلالة على خليج الجزائر بعد التمرين.",
-      "category": "sports",
-      "latitude": 36.7406,
-      "longitude": 3.0954,
-      "locationLabel": "منتزه الصابلات — الواجهة البحرية",
-      "startsAt": "2026-12-11T17:00:00.000Z",
-      "maxAttendees": 12,
-      "goingCount": 4,
-      "reportCount": 0,
-      "isHidden": false,
-      "hostId": "usr_seed_3",
-      "hostName": "كريم منصوري",
-      "createdAt": "2026-12-10T15:36:53.358Z"
-    },
-    {
-      "id": "evt_seed_culture",
-      "slug": "reading-club-hamma-303",
-      "title": "نادي قراءة: أدب المدن والعمارة",
-      "description": "مناقشة مفتوحة لكتاب الشهر وسط المساحات الخضراء، الحضور متاح للجميع.",
-      "category": "culture",
-      "latitude": 36.7478,
-      "longitude": 3.0762,
-      "locationLabel": "حديقة التجارب الحامة — الممشى الرئيسي",
-      "startsAt": "2026-12-12T09:30:00.000Z",
-      "maxAttendees": 4,
-      "goingCount": 4,
-      "reportCount": 0,
-      "isHidden": false,
-      "hostId": "usr_seed_2",
-      "hostName": "سارة بوزيدي",
-      "createdAt": "2026-12-10T16:06:53.358Z"
-    },
-    {
-      "id": "evt_seed_tech",
-      "slug": "ai-builders-meetup-algiers-404",
-      "title": "لقاء بناة التطبيقات والواجهات التفاعلية",
-      "description": "عروض سريعة مدتها 10 دقائق لمشاريع جانبية، ثم جلسة نقاش مفتوحة حول الأداء وتجربة المستخدم.",
-      "category": "tech",
-      "latitude": 36.7718,
-      "longitude": 3.0588,
-      "locationLabel": "الجزائر الوسطى — محيط البريد المركزي",
-      "startsAt": "2026-12-12T18:00:00.000Z",
-      "maxAttendees": 10,
-      "goingCount": 2,
+      "id": "mtp_mila_idea_2",
+      "slug": "mila-idea-to-prototype-week1-202",
+      "venueId": "ven_mila_yh_43",
+      "venueName": "دار الشباب علي بن نوار — ميلة",
+      "venueType": "youth_center",
+      "city": "ميلة",
+      "quietLevel": 4,
+      "seriesId": "ser_mila_mvp_4w",
+      "seriesTitle": "من فكرة إلى نموذج أولي (سلسلة 4 أسابيع)",
+      "seriesWeek": 1,
+      "learnActionSplit": true,
+      "singleTopic": "تحويل فكرة مشروع محلي إلى نموذج أولي خلال 7 أيام",
+      "formatType": "idea_to_step",
+      "vibeTag": "hands_on",
+      "latitude": 36.4503,
+      "longitude": 6.2644,
+      "locationLabel": "دار الشباب علي بن نوار — وسط ميلة",
+      "startsAt": "2026-12-12T09:00:00.000Z",
+      "durationMinutes": 90,
+      "maxCapacity": 14,
+      "goingCount": 6,
+      "welcomeNote": "أحضر دفتر ملاحظات وفكرة واحدة فقط. سنخصص 30د للتعلم و30د لتطبيق خطوة عملية فورية.",
+      "focusPrompt": "ما الفكرة أو المهارة التي تريد تحويلها إلى خطوة أولى خلال 7 أيام؟",
+      "agenda": [
+        {
+          "timeRange": "00–15 د",
+          "title": "عرض الأفكار والمهارات (دقيقة واحدة)",
+          "detail": "كل مشارك يطرح فكرته أو مهارته في دقيقة واضحة."
+        },
+        {
+          "timeRange": "15–50 د",
+          "title": "تفكيك 2–3 أفكار جماعياً",
+          "detail": "تحديد المشكلة، الجمهور المستهدف، وأول خطوة MVP خلال 7 أيام."
+        },
+        {
+          "timeRange": "50–75 د",
+          "title": "ربط المهارات بين المشاركين",
+          "detail": "تشبيك البرمجة، التصميم، التسويق، والتشغيل العملي."
+        },
+        {
+          "timeRange": "75–90 د",
+          "title": "التزامات الأسبوع وخلاصة الجلسة",
+          "detail": "تثبيت خطوة كل مشارك وموعد المتابعة القادم."
+        }
+      ],
+      "status": "upcoming",
       "reportCount": 0,
       "isHidden": false,
       "hostId": "usr_seed_4",
       "hostName": "ياسمين بلقاسم",
-      "createdAt": "2026-12-10T16:36:53.358Z"
+      "createdAt": "2026-12-11T12:11:59.263Z"
     },
     {
-      "id": "evt_seed_outdoors",
-      "slug": "bainem-forest-sunset-walk-505",
-      "title": "مشي الغروب وتصوير فوتوغرافي",
-      "description": "جولة مشي لمدة ساعة بين المسارات الغابية مع توقف لالتقاط صور الغروب بالهاتف أو الكاميرا.",
-      "category": "outdoors",
-      "latitude": 36.7945,
-      "longitude": 2.9712,
-      "locationLabel": "غابة باينام — المسار العلوي",
+      "id": "mtp_mila_memory_3",
+      "slug": "mila-memory-and-place-11dec-303",
+      "venueId": "ven_mila_culture_mili",
+      "venueName": "دار الثقافة مبارك الميلي",
+      "venueType": "cultural_hall",
+      "city": "ميلة",
+      "quietLevel": 4,
+      "seriesId": "ser_mila_cities_4w",
+      "seriesTitle": "نادي القراءة والمدن (سلسلة 4 أسابيع)",
+      "seriesWeek": 2,
+      "learnActionSplit": false,
+      "singleTopic": "ذاكرة 11 ديسمبر في ميلة: كيف نبادر لأثر محلي اليوم؟",
+      "formatType": "memory_place",
+      "vibeTag": "active_discussion",
+      "latitude": 36.4535,
+      "longitude": 6.2692,
+      "locationLabel": "دار الثقافة مبارك الميلي — ميلة",
+      "startsAt": "2026-12-12T16:00:00.000Z",
+      "durationMinutes": 90,
+      "maxCapacity": 16,
+      "goingCount": 6,
+      "welcomeNote": "لقاء مفتوح لكل شاب مهتم بتاريخ المدينة وتحويل الذاكرة إلى عمل مدني هادئ.",
+      "focusPrompt": "كيف نحول هذا المعلم أو القضية المحلية إلى مبادرة شبابية ملموسة؟",
+      "agenda": [
+        {
+          "timeRange": "00–20 د",
+          "title": "مدخل محلي وتاريخي أو بيئي حي",
+          "detail": "تقديم قصصي موجز حول المكان أو محطة تاريخية مثل مظاهرات 11 ديسمبر."
+        },
+        {
+          "timeRange": "20–65 د",
+          "title": "حوار شبابي منظم حول الأثر اليوم",
+          "detail": "تبادل الرؤى حول مسؤوليتنا المحلية بلغة عملية بعيدة عن الشعارات."
+        },
+        {
+          "timeRange": "65–90 د",
+          "title": "مسودة مبادرة محلية وصورة اختيارية",
+          "detail": "صياغة خطوة مجتمعية بسيطة قابلة للتنفيذ هذا الأسبوع."
+        }
+      ],
+      "status": "upcoming",
+      "reportCount": 0,
+      "isHidden": false,
+      "hostId": "usr_seed_2",
+      "hostName": "سارة بوزيدي",
+      "createdAt": "2026-12-11T12:31:59.263Z"
+    },
+    {
+      "id": "mtp_mila_walk_4",
+      "slug": "mila-beniharoun-walk-and-focus-404",
+      "venueId": "ven_mila_open_beniharoun",
+      "venueName": "ممشى وحديقة بني هارون",
+      "venueType": "open_space",
+      "city": "ميلة",
+      "quietLevel": 4,
+      "seriesId": "ser_mila_walk_4w",
+      "seriesTitle": "مشي وتركيز (سلسلة 4 أسابيع)",
+      "seriesWeek": 1,
+      "learnActionSplit": true,
+      "singleTopic": "مشي هادئ بدون سماعات وتخطيط أسبوع خالٍ من التشتيت",
+      "formatType": "open_talk",
+      "vibeTag": "active_discussion",
+      "latitude": 36.4628,
+      "longitude": 6.2785,
+      "locationLabel": "ممشى سد بني هارون — ميلة",
       "startsAt": "2026-12-13T15:30:00.000Z",
-      "maxAttendees": 6,
-      "goingCount": 2,
+      "durationMinutes": 60,
+      "maxCapacity": 12,
+      "goingCount": 3,
+      "welcomeNote": "نلتقي عند المدخل الشمالي، نتمشى 30 دقيقة ثم ندوّن خطوة الأسبوع على مقاعد الحديقة.",
+      "focusPrompt": "ما الهدف الصغير الذي تريد الخروج به اليوم؟",
+      "agenda": [
+        {
+          "timeRange": "00–20 د",
+          "title": "ترحيب واستماع للموضوع الواحد",
+          "detail": "فتح الحوار حول محور اللقاء دون تشعب."
+        },
+        {
+          "timeRange": "20–60 د",
+          "title": "نقاش وتطبيق عملي مباشر",
+          "detail": "تعلّم متبادل مع تمرين أو تجربة ميدانية فورية."
+        },
+        {
+          "timeRange": "60–90 د",
+          "title": "التزام فردي للأيام السبعة القادمة",
+          "detail": "توثيق خطوة واحدة صغيرة يلتزم بها كل مشارك."
+        }
+      ],
+      "status": "upcoming",
       "reportCount": 0,
       "isHidden": false,
       "hostId": "usr_seed_5",
       "hostName": "يوسف مرابط",
-      "createdAt": "2026-12-10T16:51:53.358Z"
+      "createdAt": "2026-12-11T13:01:59.263Z"
+    },
+    {
+      "id": "mtp_mila_reading_5",
+      "slug": "mila-library-reading-circle-505",
+      "venueId": "ven_mila_library",
+      "venueName": "المكتبة الرئيسية للمطالعة العمومية — ميلة",
+      "venueType": "cultural_hall",
+      "city": "ميلة",
+      "quietLevel": 5,
+      "seriesId": "ser_mila_cities_4w",
+      "seriesTitle": "نادي القراءة والمدن (سلسلة 4 أسابيع)",
+      "seriesWeek": 1,
+      "learnActionSplit": false,
+      "singleTopic": "قراءة صامتة لكتاب «العمل العميق» وتلخيص قاعدة واحدة",
+      "formatType": "coffee_focus",
+      "vibeTag": "quiet_focus",
+      "latitude": 36.4472,
+      "longitude": 6.2564,
+      "locationLabel": "المكتبة الرئيسية للمطالعة — حي 11 ديسمبر، ميلة",
+      "startsAt": "2026-12-11T17:00:00.000Z",
+      "durationMinutes": 90,
+      "maxCapacity": 8,
+      "goingCount": 8,
+      "welcomeNote": "جلسة مطالعة هادئة. أحضر كتابك الورقي وابتعد عن الإشعارات لمدة ساعة ونصف.",
+      "focusPrompt": "ما الذي يسرق وقتك هذه الأيام؟",
+      "agenda": [
+        {
+          "timeRange": "00–15 د",
+          "title": "تعارف سريع وسؤال الانطلاق",
+          "detail": "كسر الجليد بسؤال واحد: «ما الذي يسرق وقتك هذه الأيام؟»"
+        },
+        {
+          "timeRange": "15–60 د",
+          "title": "تركيز عميق بدون هواتف",
+          "detail": "عمل أو قراءة صامتة لمدة 45 دقيقة في هدوء تام."
+        },
+        {
+          "timeRange": "60–75 د",
+          "title": "مشاركة التقدم (دقيقتان لكل شخص)",
+          "detail": "عرض موجز لما أنجزه كل مشارك خلال الجلسة."
+        },
+        {
+          "timeRange": "75–90 د",
+          "title": "تسجيل خطوة الأسبوع الصغيرة",
+          "detail": "تدوين خطوة واحدة عملية للأيام السبعة القادمة."
+        }
+      ],
+      "status": "upcoming",
+      "reportCount": 0,
+      "isHidden": false,
+      "hostId": "usr_seed_2",
+      "hostName": "سارة بوزيدي",
+      "createdAt": "2026-12-11T13:21:59.263Z"
     }
   ],
   "rsvps": [
     {
-      "eventId": "evt_seed_coffee",
+      "meetupId": "mtp_mila_coffee_1",
       "userId": "usr_seed_1",
       "status": "going",
-      "rsvpAt": "2026-12-10T15:10:13.358Z"
+      "needsWelcomeBuddy": false,
+      "preSessionGoal": "إنهاء مراجعة فصلين دون فتح الهاتف",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T11:45:19.263Z"
     },
     {
-      "eventId": "evt_seed_coffee",
+      "meetupId": "mtp_mila_coffee_1",
       "userId": "usr_seed_2",
       "status": "going",
-      "rsvpAt": "2026-12-10T15:18:33.358Z"
+      "needsWelcomeBuddy": true,
+      "preSessionGoal": "كتابة مسودة مقال تقني في 45 دقيقة",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T11:58:39.263Z"
     },
     {
-      "eventId": "evt_seed_coffee",
+      "meetupId": "mtp_mila_coffee_1",
       "userId": "usr_seed_3",
       "status": "going",
-      "rsvpAt": "2026-12-10T15:26:53.358Z"
+      "needsWelcomeBuddy": false,
+      "preSessionGoal": "ترتيب خطة مشروع تخرج",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T12:08:39.263Z"
     },
     {
-      "eventId": "evt_seed_sports",
+      "meetupId": "mtp_mila_coffee_1",
+      "userId": "usr_seed_4",
+      "status": "going",
+      "needsWelcomeBuddy": false,
+      "preSessionGoal": "تصميم واجهة أولية في صمت",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T12:18:39.263Z"
+    },
+    {
+      "meetupId": "mtp_mila_idea_2",
+      "userId": "usr_seed_4",
+      "status": "going",
+      "needsWelcomeBuddy": false,
+      "preSessionGoal": "مساعدة 3 شباب على صياغة MVP واضح",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T12:15:19.263Z"
+    },
+    {
+      "meetupId": "mtp_mila_idea_2",
+      "userId": "usr_seed_1",
+      "status": "going",
+      "needsWelcomeBuddy": false,
+      "preSessionGoal": "رسم خريطة مستخدمي خدمة توصيل محلية بميلة",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T12:21:59.263Z"
+    },
+    {
+      "meetupId": "mtp_mila_idea_2",
       "userId": "usr_seed_3",
       "status": "going",
-      "rsvpAt": "2026-12-10T15:40:13.358Z"
+      "needsWelcomeBuddy": false,
+      "preSessionGoal": "تقديم خبرتي في تطوير الويب لفكرة محلية",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T12:25:19.263Z"
     },
     {
-      "eventId": "evt_seed_sports",
-      "userId": "usr_seed_1",
-      "status": "going",
-      "rsvpAt": "2026-12-10T15:45:13.358Z"
-    },
-    {
-      "eventId": "evt_seed_sports",
-      "userId": "usr_seed_4",
-      "status": "going",
-      "rsvpAt": "2026-12-10T15:48:33.358Z"
-    },
-    {
-      "eventId": "evt_seed_sports",
-      "userId": "usr_seed_5",
-      "status": "going",
-      "rsvpAt": "2026-12-10T15:51:53.358Z"
-    },
-    {
-      "eventId": "evt_seed_culture",
+      "meetupId": "mtp_mila_idea_2",
       "userId": "usr_seed_2",
       "status": "going",
-      "rsvpAt": "2026-12-10T16:08:33.358Z"
+      "needsWelcomeBuddy": true,
+      "preSessionGoal": "اختبار فكرة دليل الحرفيين في ميلة",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T12:30:19.263Z"
     },
     {
-      "eventId": "evt_seed_culture",
-      "userId": "usr_seed_1",
-      "status": "going",
-      "rsvpAt": "2026-12-10T16:10:13.358Z"
-    },
-    {
-      "eventId": "evt_seed_culture",
-      "userId": "usr_seed_4",
-      "status": "going",
-      "rsvpAt": "2026-12-10T16:11:53.358Z"
-    },
-    {
-      "eventId": "evt_seed_culture",
+      "meetupId": "mtp_mila_idea_2",
       "userId": "usr_seed_5",
       "status": "going",
-      "rsvpAt": "2026-12-10T16:13:33.358Z"
+      "needsWelcomeBuddy": false,
+      "preSessionGoal": "التشبيك مع مصمم واجهات",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T12:33:39.263Z"
     },
     {
-      "eventId": "evt_seed_tech",
-      "userId": "usr_seed_4",
-      "status": "going",
-      "rsvpAt": "2026-12-10T16:38:33.358Z"
-    },
-    {
-      "eventId": "evt_seed_tech",
-      "userId": "usr_seed_1",
-      "status": "going",
-      "rsvpAt": "2026-12-10T16:40:13.358Z"
-    },
-    {
-      "eventId": "evt_seed_outdoors",
-      "userId": "usr_seed_5",
-      "status": "going",
-      "rsvpAt": "2026-12-10T16:53:33.358Z"
-    },
-    {
-      "eventId": "evt_seed_outdoors",
+      "meetupId": "mtp_mila_memory_3",
       "userId": "usr_seed_2",
       "status": "going",
-      "rsvpAt": "2026-12-10T16:55:13.358Z"
+      "needsWelcomeBuddy": false,
+      "preSessionGoal": "صياغة مسودة مبادرة توثيق المعالم التاريخية بميلة",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T12:35:19.263Z"
+    },
+    {
+      "meetupId": "mtp_mila_memory_3",
+      "userId": "usr_seed_1",
+      "status": "going",
+      "needsWelcomeBuddy": false,
+      "preSessionGoal": "",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T12:38:39.263Z"
+    },
+    {
+      "meetupId": "mtp_mila_memory_3",
+      "userId": "usr_seed_3",
+      "status": "going",
+      "needsWelcomeBuddy": false,
+      "preSessionGoal": "",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T12:40:19.263Z"
+    },
+    {
+      "meetupId": "mtp_mila_memory_3",
+      "userId": "usr_seed_4",
+      "status": "going",
+      "needsWelcomeBuddy": false,
+      "preSessionGoal": "",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T12:41:59.263Z"
+    },
+    {
+      "meetupId": "mtp_mila_memory_3",
+      "userId": "usr_seed_5",
+      "status": "going",
+      "needsWelcomeBuddy": true,
+      "preSessionGoal": "التعرف على تاريخ الحي القديم",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T12:43:39.263Z"
+    },
+    {
+      "meetupId": "mtp_mila_memory_3",
+      "userId": "usr_seed_6",
+      "status": "going",
+      "needsWelcomeBuddy": false,
+      "preSessionGoal": "",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T12:45:19.263Z"
+    },
+    {
+      "meetupId": "mtp_mila_walk_4",
+      "userId": "usr_seed_5",
+      "status": "going",
+      "needsWelcomeBuddy": false,
+      "preSessionGoal": "تحديد ساعة يومية خالية من التصفح العشوائي",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T13:05:19.263Z"
+    },
+    {
+      "meetupId": "mtp_mila_walk_4",
+      "userId": "usr_seed_1",
+      "status": "going",
+      "needsWelcomeBuddy": false,
+      "preSessionGoal": "",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T13:06:59.263Z"
+    },
+    {
+      "meetupId": "mtp_mila_walk_4",
+      "userId": "usr_seed_3",
+      "status": "going",
+      "needsWelcomeBuddy": false,
+      "preSessionGoal": "",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T13:08:39.263Z"
+    },
+    {
+      "meetupId": "mtp_mila_reading_5",
+      "userId": "usr_seed_1",
+      "status": "going",
+      "needsWelcomeBuddy": false,
+      "preSessionGoal": "",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T13:24:19.263Z"
+    },
+    {
+      "meetupId": "mtp_mila_reading_5",
+      "userId": "usr_seed_2",
+      "status": "going",
+      "needsWelcomeBuddy": false,
+      "preSessionGoal": "تلخيص قاعدة العمل العميق الأولى",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T13:23:19.263Z"
+    },
+    {
+      "meetupId": "mtp_mila_reading_5",
+      "userId": "usr_seed_3",
+      "status": "going",
+      "needsWelcomeBuddy": false,
+      "preSessionGoal": "",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T13:22:19.263Z"
+    },
+    {
+      "meetupId": "mtp_mila_reading_5",
+      "userId": "usr_seed_4",
+      "status": "going",
+      "needsWelcomeBuddy": false,
+      "preSessionGoal": "",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T13:21:19.263Z"
+    },
+    {
+      "meetupId": "mtp_mila_reading_5",
+      "userId": "usr_seed_5",
+      "status": "going",
+      "needsWelcomeBuddy": false,
+      "preSessionGoal": "",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T13:20:19.263Z"
+    },
+    {
+      "meetupId": "mtp_mila_reading_5",
+      "userId": "usr_seed_6",
+      "status": "going",
+      "needsWelcomeBuddy": false,
+      "preSessionGoal": "",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T13:19:19.263Z"
+    },
+    {
+      "meetupId": "mtp_mila_reading_5",
+      "userId": "usr_seed_7",
+      "status": "going",
+      "needsWelcomeBuddy": false,
+      "preSessionGoal": "",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T13:18:19.263Z"
+    },
+    {
+      "meetupId": "mtp_mila_reading_5",
+      "userId": "usr_seed_8",
+      "status": "going",
+      "needsWelcomeBuddy": false,
+      "preSessionGoal": "",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T13:17:19.263Z"
+    },
+    {
+      "meetupId": "mtp_mila_coffee_1",
+      "userId": "usr_ebe4d15b-545",
+      "status": "going",
+      "needsWelcomeBuddy": false,
+      "preSessionGoal": "",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T13:43:59.400Z"
+    },
+    {
+      "meetupId": "mtp_mila_idea_2",
+      "userId": "usr_8a3086fc-ebc",
+      "status": "going",
+      "needsWelcomeBuddy": true,
+      "preSessionGoal": "",
+      "postSessionStep": "",
+      "vibeRating": null,
+      "attended": false,
+      "rsvpAt": "2026-12-11T13:59:55.563Z"
+    }
+  ],
+  "summaries": [
+    {
+      "id": "sum_seed_1",
+      "meetupId": "mtp_mila_coffee_1",
+      "authorId": "usr_seed_1",
+      "authorName": "أمين بن علي",
+      "keyTakeaway": "قاعدة الـ 45 دقيقة بدون هاتف تضاعف الإنجاز مقارنة بساعتين مع الإشعارات.",
+      "recommendedResource": "كتاب العمل العميق (Deep Work) — كال نيوبورت",
+      "approvedPhotoUrl": null,
+      "createdAt": "2026-12-11T12:41:59.263Z"
+    }
+  ],
+  "notifications": [
+    {
+      "id": "notif_buddy_2a14286a",
+      "userId": "usr_seed_4",
+      "type": "host_buddy_alert",
+      "meetupId": "mtp_mila_idea_2",
+      "meetupSlug": "mila-idea-to-prototype-week1-202",
+      "meetupTopic": "تحويل فكرة مشروع محلي إلى نموذج أولي خلال 7 أيام",
+      "title": "طلب رفيق استقبال (أول 5 دقائق)",
+      "body": "طلب freshuser_mila استقبالاً ترحيبياً في أول 5 دقائق عند الوصول إلى «دار الشباب علي بن نوار — ميلة».",
+      "scheduledFor": "2026-12-11T13:59:55.563Z",
+      "read": false,
+      "createdAt": "2026-12-11T13:59:55.563Z"
     }
   ],
   "reports": []

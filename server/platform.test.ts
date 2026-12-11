@@ -4,21 +4,47 @@ import type { AddressInfo } from 'node:net';
 import { createApiApp } from './app';
 import { DomainError, EventPlatformStore } from './store';
 
-test('VersionedSpatialCache transitions MISS -> HIT -> invalidated MISS', () => {
+const MILA_LAT = 36.4503;
+const MILA_LNG = 6.2644;
+
+test('VersionedSpatialCache transitions MISS -> HIT -> invalidated MISS around Mila', () => {
   const store = new EventPlatformStore();
 
   const first = store.getNearbyEvents({
-    latitude: 36.7538,
-    longitude: 3.0588,
+    latitude: MILA_LAT,
+    longitude: MILA_LNG,
     radiusKm: 25,
     category: 'all',
   });
   assert.equal(first.cacheStatus, 'MISS');
   assert.equal(first.cacheVersion, 1);
+  assert.equal(first.events.length, 9);
+
+  // Legacy category=tech returns tech_talk, build_dev, and idea_to_step
+  const techEvents = store.getNearbyEvents({
+    latitude: MILA_LAT,
+    longitude: MILA_LNG,
+    radiusKm: 25,
+    category: 'tech',
+  });
+  assert.equal(techEvents.events.length, 3);
+  assert.ok(techEvents.events.some((e) => e.formatType === 'tech_talk'));
+  assert.ok(techEvents.events.some((e) => e.formatType === 'build_dev'));
+  assert.ok(techEvents.events.some((e) => e.formatType === 'idea_to_step'));
+
+  // Direct format filtering supports evening_coffee and sports_activity
+  const eveningCoffee = store.getMeetups({
+    nearLat: MILA_LAT,
+    nearLng: MILA_LNG,
+    radiusKm: 25,
+    format: 'evening_coffee',
+  });
+  assert.equal(eveningCoffee.meetups.length, 1);
+  assert.ok(eveningCoffee.meetups[0].singleTopic.includes('قهوة مسائية'));
 
   const second = store.getNearbyEvents({
-    latitude: 36.7538,
-    longitude: 3.0588,
+    latitude: MILA_LAT,
+    longitude: MILA_LNG,
     radiusKm: 25,
     category: 'all',
   });
@@ -27,32 +53,32 @@ test('VersionedSpatialCache transitions MISS -> HIT -> invalidated MISS', () => 
 
   // Different radius isolates key -> MISS
   const diffRadius = store.getNearbyEvents({
-    latitude: 36.7538,
-    longitude: 3.0588,
+    latitude: MILA_LAT,
+    longitude: MILA_LNG,
     radiusKm: 10,
     category: 'all',
   });
   assert.equal(diffRadius.cacheStatus, 'MISS');
 
-  // Creating an event bumps cache version
+  // Creating a meetup bumps cache version
   const host = store.findOrCreateUser('host@example.com', 'خالد');
-  store.createEvent(
+  store.createMeetup(
     {
-      title: 'لقاء تجريبي بالكاش',
-      description: 'اختبار إبطال الكاش',
-      category: 'tech',
-      latitude: 36.755,
-      longitude: 3.059,
-      locationLabel: 'الجزائر الوسطى',
+      singleTopic: 'لقاء تجريبي بالكاش في ميلة',
+      formatType: 'coffee_focus',
+      latitude: MILA_LAT,
+      longitude: MILA_LNG,
+      locationLabel: 'ميلة الوسطى',
       startsAt: new Date(Date.now() + 3600_000).toISOString(),
-      maxAttendees: 5,
+      durationMinutes: 90,
+      maxCapacity: 8,
     },
     host
   );
 
   const afterCreate = store.getNearbyEvents({
-    latitude: 36.7538,
-    longitude: 3.0588,
+    latitude: MILA_LAT,
+    longitude: MILA_LNG,
     radiusKm: 25,
     category: 'all',
   });
@@ -60,19 +86,120 @@ test('VersionedSpatialCache transitions MISS -> HIT -> invalidated MISS', () => 
   assert.equal(afterCreate.cacheVersion, 2);
 });
 
-test('Concurrent RSVP requests respect maxAttendees Capacity Guard without race overflow', async () => {
+test('Meetup creation enforces Single-Topic (<=90 chars), future date, duration (30..180), and capacity (4..50)', () => {
+  const store = new EventPlatformStore();
+  const host = store.findOrCreateUser('rules-host@example.com', 'أمين');
+  const validFuture = new Date(Date.now() + 7200_000).toISOString();
+
+  // > 90 chars rejected
+  assert.throws(
+    () =>
+      store.createMeetup(
+        {
+          singleTopic: 'أ'.repeat(91),
+          formatType: 'coffee_focus',
+          latitude: MILA_LAT,
+          longitude: MILA_LNG,
+          locationLabel: 'ميلة',
+          startsAt: validFuture,
+          durationMinutes: 90,
+          maxCapacity: 8,
+        },
+        host
+      ),
+    (err: unknown) => err instanceof DomainError && err.status === 400 && err.code === 'INVALID_TOPIC'
+  );
+
+  // Past date rejected
+  assert.throws(
+    () =>
+      store.createMeetup(
+        {
+          singleTopic: 'موضوع صالح لكن بموعد قديم',
+          formatType: 'coffee_focus',
+          latitude: MILA_LAT,
+          longitude: MILA_LNG,
+          locationLabel: 'ميلة',
+          startsAt: new Date(Date.now() - 60_000).toISOString(),
+          durationMinutes: 90,
+          maxCapacity: 8,
+        },
+        host
+      ),
+    (err: unknown) => err instanceof DomainError && err.status === 400 && err.code === 'PAST_DATE'
+  );
+
+  // Capacity < 4 or > 50 rejected
+  assert.throws(
+    () =>
+      store.createMeetup(
+        {
+          singleTopic: 'مجموعة أقل من 4',
+          formatType: 'coffee_focus',
+          latitude: MILA_LAT,
+          longitude: MILA_LNG,
+          locationLabel: 'ميلة',
+          startsAt: validFuture,
+          durationMinutes: 90,
+          maxCapacity: 3,
+        },
+        host
+      ),
+    (err: unknown) => err instanceof DomainError && err.status === 400 && err.code === 'INVALID_CAPACITY'
+  );
+
+  assert.throws(
+    () =>
+      store.createMeetup(
+        {
+          singleTopic: 'مجموعة أكبر من 50',
+          formatType: 'coffee_focus',
+          latitude: MILA_LAT,
+          longitude: MILA_LNG,
+          locationLabel: 'ميلة',
+          startsAt: validFuture,
+          durationMinutes: 90,
+          maxCapacity: 51,
+        },
+        host
+      ),
+    (err: unknown) => err instanceof DomainError && err.status === 400 && err.code === 'INVALID_CAPACITY'
+  );
+
+  // Duration < 30 or > 180 rejected
+  assert.throws(
+    () =>
+      store.createMeetup(
+        {
+          singleTopic: 'مدة غير صالحة',
+          formatType: 'coffee_focus',
+          latitude: MILA_LAT,
+          longitude: MILA_LNG,
+          locationLabel: 'ميلة',
+          startsAt: validFuture,
+          durationMinutes: 15,
+          maxCapacity: 8,
+        },
+        host
+      ),
+    (err: unknown) => err instanceof DomainError && err.status === 400 && err.code === 'INVALID_DURATION'
+  );
+});
+
+test('Concurrent RSVP requests respect maxCapacity Capacity Guard, welcome buddy alert, and commitment logging', async () => {
   const store = new EventPlatformStore();
   const host = store.findOrCreateUser('cap-host@example.com', 'المضيف');
-  const created = store.createEvent(
+  const created = store.createMeetup(
     {
-      title: 'لقاء بسعة محدودة',
-      description: 'اختبار التزامن',
-      category: 'coffee',
-      latitude: 36.7538,
-      longitude: 3.0588,
-      locationLabel: 'الجزائر',
+      singleTopic: 'لقاء بسعة محدودة (4 مقاعد)',
+      formatType: 'idea_to_step',
+      latitude: MILA_LAT,
+      longitude: MILA_LNG,
+      locationLabel: 'دار الشباب علي بن نوار — ميلة',
       startsAt: new Date(Date.now() + 3600_000).toISOString(),
-      maxAttendees: 3, // host takes 1 spot, only 2 spots left!
+      durationMinutes: 90,
+      maxCapacity: 4, // host takes 1 spot, strictly 3 spots left!
+      learnActionSplit: true,
     },
     host
   );
@@ -82,59 +209,87 @@ test('Concurrent RSVP requests respect maxAttendees Capacity Guard without race 
   );
 
   const settled = await Promise.allSettled(
-    contenders.map((user) => store.setRsvp(created.id, user, 'going'))
+    contenders.map((user, idx) =>
+      store.setRsvp(created.id, user, {
+        status: 'going',
+        needsWelcomeBuddy: idx === 0,
+        preSessionGoal: idx === 0 ? 'تحديد الفئة المستهدفة للمشروع' : '',
+      })
+    )
   );
 
   const fulfilled = settled.filter((s) => s.status === 'fulfilled');
   const rejected = settled.filter((s) => s.status === 'rejected');
 
-  assert.equal(fulfilled.length, 2);
-  assert.equal(rejected.length, 3);
+  assert.equal(fulfilled.length, 3);
+  assert.equal(rejected.length, 2);
   for (const r of rejected) {
     assert.ok(r.reason instanceof DomainError);
     assert.equal(r.reason.status, 409);
     assert.equal(r.reason.code, 'CAPACITY_REACHED');
   }
 
-  const detail = store.getEventBySlug(created.slug);
+  const detail = store.getMeetupBySlug(created.slug);
   assert.ok(detail);
-  assert.equal(detail.goingCount, 3);
-  assert.equal(detail.attendees.length, 3);
+  assert.equal(detail.goingCount, 4);
+  assert.equal(detail.spotsLeft, 0);
+  assert.equal(detail.attendees.length, 4);
+
+  // Verify host received welcome buddy notification
+  const hostNotifications = store.getCalmNotifications(host.id);
+  const buddyNotif = hostNotifications.notifications.find((n) => n.type === 'host_buddy_alert');
+  assert.ok(buddyNotif);
+  assert.equal(buddyNotif.meetupId, created.id);
+
+  // Verify commitment saving + summary + 4-day check-in scheduling
+  const winnerUser = contenders.find((c) =>
+    detail.attendees.some((a) => a.id === c.id)
+  );
+  assert.ok(winnerUser);
+  const commitmentRes = await store.saveCommitment(created.id, winnerUser, {
+    postSessionStep: 'بناء نموذج أولي بصفحة واحدة قبل الجمعة القادمة',
+    vibeRating: 5,
+    keyTakeaway: 'التركيز على مشكلة حقيقية واحدة أسرع من توسيع الميزات.',
+    recommendedResource: 'دليل الانطلاق السريع لرواد الأعمال',
+  });
+  assert.equal(commitmentRes.vibeRating, 5);
+  assert.ok(commitmentRes.summary);
+  assert.ok(Date.parse(commitmentRes.checkinScheduledFor) > Date.now() + 3 * 86_400_000);
+
+  const winnerNotifs = store.getCalmNotifications(winnerUser.id);
+  assert.ok(winnerNotifs.notifications.some((n) => n.type === 'weekly_step_checkin'));
 });
 
 test('Event reports reject duplicates with 409 and auto-hide at 5 reports', async () => {
   const store = new EventPlatformStore();
   const host = store.findOrCreateUser('rep-host@example.com', 'منظم');
-  const created = store.createEvent(
+  const created = store.createMeetup(
     {
-      title: 'فعالية للبلاغات',
-      description: 'اختبار البلاغات',
-      category: 'culture',
-      latitude: 36.7538,
-      longitude: 3.0588,
-      locationLabel: 'الجزائر',
+      singleTopic: 'فعالية للبلاغات في ميلة',
+      formatType: 'memory_place',
+      latitude: MILA_LAT,
+      longitude: MILA_LNG,
+      locationLabel: 'ميلة',
       startsAt: new Date(Date.now() + 3600_000).toISOString(),
-      maxAttendees: 10,
+      durationMinutes: 90,
+      maxCapacity: 10,
     },
     host
   );
 
-  // Prime cache
-  store.getNearbyEvents({ latitude: 36.7538, longitude: 3.0588, radiusKm: 25, category: 'all' });
+  store.getMeetups({ nearLat: MILA_LAT, nearLng: MILA_LNG, radiusKm: 25 });
   const versionBeforeHide = store.spatialCache.getVersion();
 
   const reporters = [1, 2, 3, 4, 5].map((i) =>
     store.findOrCreateUser(`rep${i}@example.com`, `مبلغ ${i}`)
   );
 
-  // First report succeeds, duplicate from same user returns 409
   await store.reportEvent({ eventId: created.id, user: reporters[0], reason: 'spam' });
   await assert.rejects(
     () => store.reportEvent({ eventId: created.id, user: reporters[0], reason: 'spam' }),
     (err: unknown) => err instanceof DomainError && err.status === 409
   );
 
-  // Reports 2..4 keep event visible
   for (let i = 1; i < 4; i++) {
     const res = await store.reportEvent({
       eventId: created.id,
@@ -144,7 +299,6 @@ test('Event reports reject duplicates with 409 and auto-hide at 5 reports', asyn
     assert.equal(res.isHidden, false);
   }
 
-  // 5th report auto-hides and bumps spatial cache version
   const fifth = await store.reportEvent({
     eventId: created.id,
     user: reporters[4],
@@ -153,10 +307,10 @@ test('Event reports reject duplicates with 409 and auto-hide at 5 reports', asyn
   assert.equal(fifth.reportCount, 5);
   assert.equal(fifth.isHidden, true);
   assert.equal(store.spatialCache.getVersion(), versionBeforeHide + 1);
-  assert.equal(store.getEventBySlug(created.slug), null);
+  assert.equal(store.getMeetupBySlug(created.slug), null);
 });
 
-test('Express API enforces HttpOnly OTP auth, ignores spoofed user_id, and protects attendee privacy', async () => {
+test('Express REST API covers /api/meetups, /api/venues, commitment, calm preferences, and attendee privacy', async () => {
   const store = new EventPlatformStore();
   const { app } = createApiApp({ store, exposeDevOtpHint: true });
 
@@ -169,13 +323,13 @@ test('Express API enforces HttpOnly OTP auth, ignores spoofed user_id, and prote
     const baseUrl = `http://127.0.0.1:${port}`;
 
     // Unauthenticated mutation fails with 401
-    const unauthRes = await fetch(`${baseUrl}/api/events`, {
+    const unauthRes = await fetch(`${baseUrl}/api/meetups`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
       },
-      body: JSON.stringify({ title: 'اختبار' }),
+      body: JSON.stringify({ singleTopic: 'اختبار' }),
     });
     assert.equal(unauthRes.status, 401);
 
@@ -199,8 +353,44 @@ test('Express API enforces HttpOnly OTP auth, ignores spoofed user_id, and prote
     assert.ok(setCookieHeader.includes('HttpOnly'));
     const cookiePair = setCookieHeader.split(';')[0];
 
-    // Spoofed hostId/user_id in body is ignored; session user is enforced
-    const createRes = await fetch(`${baseUrl}/api/events`, {
+    // Update calm preferences (quietMode toggle + interests + availableSlots)
+    const prefRes = await fetch(`${baseUrl}/api/users/me/calm-preferences`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        Cookie: cookiePair,
+      },
+      body: JSON.stringify({
+        city: 'ميلة',
+        interests: ['focus_study', 'projects_skills'],
+        availableSlots: ['fri_afternoon', 'sat_morning'],
+        prefersBuddyOnFirstVisit: true,
+        quietMode: true,
+      }),
+    });
+    assert.equal(prefRes.status, 200);
+    const prefBody = (await prefRes.json()) as { user: { quietMode: boolean; prefersBuddyOnFirstVisit: boolean } };
+    assert.equal(prefBody.user.quietMode, true);
+    assert.equal(prefBody.user.prefersBuddyOnFirstVisit, true);
+
+    // Quiet mode suppresses weekly smart match in /api/notifications/calm
+    const notifRes = await fetch(`${baseUrl}/api/notifications/calm`, {
+      headers: { Cookie: cookiePair },
+    });
+    assert.equal(notifRes.status, 200);
+    const notifBody = (await notifRes.json()) as {
+      quietMode: boolean;
+      notifications: Array<{ type: string }>;
+    };
+    assert.equal(notifBody.quietMode, true);
+    assert.equal(
+      notifBody.notifications.some((n) => n.type === 'weekly_smart_match'),
+      false
+    );
+
+    // Spoofed hostId/user_id is ignored on POST /api/meetups
+    const createRes = await fetch(`${baseUrl}/api/meetups`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -210,31 +400,58 @@ test('Express API enforces HttpOnly OTP auth, ignores spoofed user_id, and prote
       body: JSON.stringify({
         user_id: 'usr_spoofed_attacker',
         hostId: 'usr_spoofed_attacker',
-        title: 'قهوة بعد العصر',
-        description: 'لقاء سريع',
-        category: 'coffee',
-        latitude: 36.754,
-        longitude: 3.059,
-        locationLabel: 'حي حيدرة',
+        singleTopic: 'مراجعة كتاب العادات الذرية بدون هاتف',
+        formatType: 'coffee_focus',
+        latitude: MILA_LAT,
+        longitude: MILA_LNG,
+        locationLabel: 'مقهى السور الهادئ — ميلة',
         startsAt: new Date(Date.now() + 7200_000).toISOString(),
-        maxAttendees: 6,
+        durationMinutes: 90,
+        maxCapacity: 8,
       }),
     });
     assert.equal(createRes.status, 201);
     const createdJson = (await createRes.json()) as {
-      event: { slug: string; hostName: string; hostId: string };
+      meetup: { id: string; slug: string; hostName: string; hostId: string; spotsLeft: number };
     };
-    assert.equal(createdJson.event.hostName, 'سلمان الحربي');
-    assert.notEqual(createdJson.event.hostId, 'usr_spoofed_attacker');
+    assert.equal(createdJson.meetup.hostName, 'سلمان الحربي');
+    assert.notEqual(createdJson.meetup.hostId, 'usr_spoofed_attacker');
+    assert.equal(createdJson.meetup.spotsLeft, 7);
 
-    // Verify /api/events/by-slug/:slug omits sensitive identifier
-    const slugRes = await fetch(`${baseUrl}/api/events/by-slug/${createdJson.event.slug}`);
+    // Save weekly micro-commitment on created meetup
+    const commitRes = await fetch(`${baseUrl}/api/meetups/${createdJson.meetup.id}/commitment`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        Cookie: cookiePair,
+      },
+      body: JSON.stringify({
+        postSessionStep: 'قراءة 15 صفحة يومياً قبل النوم بدون هاتف',
+        vibeRating: 5,
+        keyTakeaway: 'تغيير البيئة أسهل من الاعتماد على الإرادة.',
+      }),
+    });
+    assert.equal(commitRes.status, 200);
+
+    // Verify /api/meetups/by-slug/:slug omits sensitive identifier & preserves summary
+    const slugRes = await fetch(`${baseUrl}/api/meetups/by-slug/${createdJson.meetup.slug}`);
     assert.equal(slugRes.status, 200);
     const slugBody = (await slugRes.json()) as {
-      event: { attendees: Array<Record<string, unknown>> };
+      meetup: {
+        attendees: Array<Record<string, unknown>>;
+        summaries: Array<{ keyTakeaway: string }>;
+      };
     };
-    assert.equal(slugBody.event.attendees.length, 1);
-    assert.equal('identifier' in slugBody.event.attendees[0], false);
+    assert.equal(slugBody.meetup.attendees.length, 1);
+    assert.equal('identifier' in slugBody.meetup.attendees[0], false);
+    assert.equal(slugBody.meetup.summaries.length, 1);
+
+    // Verify /api/venues returns curated Mila venues + youth houses
+    const venuesMila = await fetch(`${baseUrl}/api/venues?city=%D9%85%D9%8A%D9%84%D8%A9`);
+    assert.equal(venuesMila.status, 200);
+    const venuesMilaBody = (await venuesMila.json()) as { total: number };
+    assert.ok(venuesMilaBody.total >= 6);
 
     // Verify /api/youth-houses returns all 69 wilayas and supports filtering
     const yhAll = await fetch(`${baseUrl}/api/youth-houses`);
@@ -266,7 +483,6 @@ test('Express API enforces HttpOnly OTP auth, ignores spoofed user_id, and prote
 test('Auth works in NODE_ENV=production, adapts cookies for HTTPS proxies, normalizes Arabic digits, and always returns JSON errors', async () => {
   const prevEnv = process.env.NODE_ENV;
   process.env.NODE_ENV = 'production';
-  // Unwritable primary path tests fallback to tmpdir without crashing signup
   const store = new EventPlatformStore('/dev/null/invalid-nuqtat-dir/test-store.json');
   const { app } = createApiApp({ store });
 
@@ -278,7 +494,6 @@ test('Auth works in NODE_ENV=production, adapts cookies for HTTPS proxies, norma
     const port = (server.address() as AddressInfo).port;
     const baseUrl = `http://127.0.0.1:${port}`;
 
-    // 1. Register user with email in NODE_ENV=production
     const regReq = await fetch(`${baseUrl}/api/auth/request-otp`, {
       method: 'POST',
       headers: {
@@ -294,7 +509,6 @@ test('Auth works in NODE_ENV=production, adapts cookies for HTTPS proxies, norma
     const regOtp = (await regReq.json()) as { devOtpHint?: string };
     assert.match(regOtp.devOtpHint || '', /^\d{6}$/);
 
-    // Simulate HTTPS proxy header to verify Secure; SameSite=None; Partitioned
     const verifyRes = await fetch(`${baseUrl}/api/auth/verify-otp`, {
       method: 'POST',
       headers: {
@@ -318,7 +532,6 @@ test('Auth works in NODE_ENV=production, adapts cookies for HTTPS proxies, norma
 
     const cookiePair = httpsCookie.split(';')[0];
 
-    // 2. Verify /api/auth/me returns signed-in user, then logout clears session
     const meRes = await fetch(`${baseUrl}/api/auth/me`, {
       headers: { Cookie: cookiePair },
     });
@@ -333,7 +546,6 @@ test('Auth works in NODE_ENV=production, adapts cookies for HTTPS proxies, norma
     });
     assert.equal(logoutRes.status, 200);
 
-    // 3. Arabic-Indic phone digits normalize cleanly
     const arReq = await fetch(`${baseUrl}/api/auth/request-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
@@ -343,7 +555,6 @@ test('Auth works in NODE_ENV=production, adapts cookies for HTTPS proxies, norma
     const arJson = (await arReq.json()) as { identifier: string; devOtpHint: string };
     assert.equal(arJson.identifier, '0550123456');
 
-    // 4. Malformed JSON & unknown /api/* route return JSON (never HTML)
     const badJsonRes = await fetch(`${baseUrl}/api/auth/request-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
@@ -370,11 +581,8 @@ test('Stateless challengeToken and session cookie work across separate serverles
   process.env.VERCEL_DEPLOYMENT_ID = 'dpl_test_12345';
   process.env.VERCEL_PROJECT_ID = 'prj_test_67890';
 
-  // Lambda Instance A issues OTP
   const appA = createApiApp({ store: new EventPlatformStore() }).app;
-  // Lambda Instance B verifies OTP (fresh in-memory store & OtpManager!)
   const appB = createApiApp({ store: new EventPlatformStore() }).app;
-  // Lambda Instance C checks /api/auth/me (fresh store without user record on disk!)
   const appC = createApiApp({ store: new EventPlatformStore() }).app;
 
   const sA = await new Promise<ReturnType<typeof appA.listen>>((r) => {
@@ -435,7 +643,7 @@ test('Stateless challengeToken and session cookie work across separate serverles
   }
 });
 
-test('localFallbackApi handles static-hosting auth, nearby search, and logout cleanly', async () => {
+test('localFallbackApi handles static-hosting auth, Mila nearby search, and logout cleanly', async () => {
   const { localFallbackApi } = await import('../src/utils/localFallback');
   const otp = localFallbackApi.requestOtp('solkanolk54@gmail.com', 'صلاح الدين');
   assert.match(otp.devOtpHint, /^\d{6}$/);
@@ -445,12 +653,20 @@ test('localFallbackApi handles static-hosting auth, nearby search, and logout cl
   assert.equal(localFallbackApi.getMe().user?.displayName, 'صلاح الدين');
 
   const nearby = localFallbackApi.getNearbyEvents({
-    latitude: 36.7538,
-    longitude: 3.0588,
+    latitude: MILA_LAT,
+    longitude: MILA_LNG,
     radiusKm: 25,
     category: 'all',
   });
-  assert.equal(nearby.events.length, 5);
+  assert.equal(nearby.events.length, 9);
+
+  const techFallback = localFallbackApi.getNearbyEvents({
+    latitude: MILA_LAT,
+    longitude: MILA_LNG,
+    radiusKm: 25,
+    category: 'tech',
+  });
+  assert.equal(techFallback.events.length, 3);
 
   localFallbackApi.logout();
   assert.equal(localFallbackApi.getMe().user, null);

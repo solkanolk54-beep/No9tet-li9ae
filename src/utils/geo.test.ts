@@ -38,6 +38,11 @@ test('computeOptimisticRsvp updates count and attendees immediately and supports
     id: 'usr_99',
     displayName: 'أحمد المالكي',
     avatarInitials: 'أم',
+    city: 'ميلة',
+    interests: ['focus_study' as const],
+    availableSlots: ['fri_afternoon' as const],
+    prefersBuddyOnFirstVisit: false,
+    quietMode: false,
     createdAt: '2026-01-01T00:00:00.000Z',
   };
 
@@ -179,4 +184,106 @@ test('formatArabicDateTime formats today, tomorrow, and future dates in Algeria 
   assert.ok(futureFormatted.includes('·'));
 });
 
+test('doesMeetupFitSlots and buildCalmNotificationsFeed enforce quiet mode and weekly 1/week cap', async () => {
+  const { doesMeetupFitSlots, buildCalmNotificationsFeed } = await import('./calmNotifications');
+  const { MEETUP_FORMAT_MAP } = await import('./categories');
+  const { MILA_VENUES, ALL_VENUES, filterVenues, partitionVenuesByCity } = await import('../data/milaVenues');
 
+  assert.ok(MILA_VENUES.length >= 6);
+  const milaFiltered = filterVenues({ city: 'ميلة' });
+  assert.ok(milaFiltered.every((v) => v.city.includes('ميلة')));
+
+  const partitioned = partitionVenuesByCity(ALL_VENUES, 'ميلة');
+  assert.equal(partitioned.cityLabel, 'ميلة');
+  assert.equal(partitioned.localVenues.length, MILA_VENUES.length);
+  assert.equal(partitioned.localVenues[0].name, 'دار الشباب علي بن نوار — ميلة');
+  assert.ok(partitioned.otherVenues.length >= 68);
+  assert.ok(partitioned.otherVenues.every((v) => !v.city.includes('ميلة')));
+
+  // 2026-12-11 is Friday; 16:00 Algeria (UTC+1) = 15:00 UTC -> matches 'fri_afternoon' (14..18)
+  const fridayAfternoonUtc = '2026-12-11T15:00:00.000Z';
+  assert.equal(doesMeetupFitSlots(fridayAfternoonUtc, ['fri_afternoon']), true);
+  assert.equal(doesMeetupFitSlots(fridayAfternoonUtc, ['sat_morning']), false);
+
+  const tpl = MEETUP_FORMAT_MAP.coffee_focus;
+  const userBase = {
+    id: 'usr_calm_1',
+    displayName: 'مختبر الهدوء',
+    avatarInitials: 'م',
+    city: 'ميلة',
+    interests: ['focus_study' as const],
+    availableSlots: ['fri_afternoon' as const],
+    prefersBuddyOnFirstVisit: false,
+    quietMode: false,
+    createdAt: '2026-12-01T10:00:00.000Z',
+  };
+
+  const meetup = {
+    id: 'mtp_calm_1',
+    slug: 'calm-test',
+    venueId: MILA_VENUES[0].id,
+    venueName: MILA_VENUES[0].name,
+    venueType: MILA_VENUES[0].venueType,
+    city: 'ميلة',
+    quietLevel: 5,
+    singleTopic: 'قراءة مركّزة في مقهى هادئ',
+    title: 'قراءة مركّزة في مقهى هادئ',
+    description: tpl.defaultWelcomeNote,
+    formatType: 'coffee_focus' as const,
+    vibeTag: 'quiet_focus' as const,
+    category: 'coffee' as const,
+    seriesId: null,
+    seriesTitle: null,
+    seriesWeek: null,
+    learnActionSplit: false,
+    agenda: tpl.agenda,
+    latitude: 36.4503,
+    longitude: 6.2644,
+    locationLabel: 'ميلة',
+    startsAt: fridayAfternoonUtc,
+    durationMinutes: 90,
+    maxCapacity: 10,
+    maxAttendees: 10,
+    goingCount: 2,
+    spotsLeft: 8,
+    welcomeNote: tpl.defaultWelcomeNote,
+    focusPrompt: tpl.focusPrompt,
+    status: 'upcoming' as const,
+    reportCount: 0,
+    isHidden: false,
+    hostId: 'usr_other',
+    hostName: 'أمين',
+    createdAt: '2026-12-10T10:00:00.000Z',
+    userRsvpStatus: null,
+  };
+
+  const nowMs = Date.UTC(2026, 11, 10, 12, 0, 0);
+
+  // Quiet mode = false -> emits strictly 1 weekly smart match inside slot
+  const activeFeed = buildCalmNotificationsFeed({
+    user: userBase,
+    meetups: [meetup],
+    persistedNotifications: [],
+    nowMs,
+  });
+  assert.equal(activeFeed.filter((n) => n.type === 'weekly_smart_match').length, 1);
+
+  // Quiet mode = true -> suppresses weekly smart match completely
+  const quietFeed = buildCalmNotificationsFeed({
+    user: { ...userBase, quietMode: true },
+    meetups: [meetup],
+    persistedNotifications: [],
+    nowMs,
+  });
+  assert.equal(quietFeed.filter((n) => n.type === 'weekly_smart_match').length, 0);
+
+  // Recent match within 7 days -> suppresses additional weekly smart match
+  const cappedFeed = buildCalmNotificationsFeed({
+    user: userBase,
+    meetups: [meetup],
+    persistedNotifications: [],
+    lastSmartMatchAt: new Date(nowMs - 2 * 86_400_000).toISOString(),
+    nowMs,
+  });
+  assert.equal(cappedFeed.filter((n) => n.type === 'weekly_smart_match').length, 0);
+});

@@ -1,0 +1,428 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Health check document used strictly by SDK testConnection()
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // Core Security Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'solkanolk54@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Bounded array validation helpers
+    function isValidInterestsList(listVal) {
+      return listVal is list
+        && listVal.size() <= 4
+        && listVal.hasOnly(['focus_study', 'projects_skills', 'sports_movement', 'culture_community']);
+    }
+
+    function isValidSlotsList(listVal) {
+      return listVal is list
+        && listVal.size() <= 14
+        && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= 40));
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'displayName',
+          'avatarInitials',
+          'city',
+          'interests',
+          'availableSlots',
+          'prefersBuddyOnFirstVisit',
+          'quietMode',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'displayName',
+          'avatarInitials',
+          'city',
+          'interests',
+          'availableSlots',
+          'prefersBuddyOnFirstVisit',
+          'quietMode',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80
+        && data.avatarInitials is string && data.avatarInitials.size() >= 1 && data.avatarInitials.size() <= 4
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 60
+        && isValidInterestsList(data.interests)
+        && isValidSlotsList(data.availableSlots)
+        && data.prefersBuddyOnFirstVisit is bool
+        && data.quietMode is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data, userId) {
+      return data.keys().hasAll(['userId', 'identifier', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'identifier', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.identifier is string && data.identifier.size() >= 4 && data.identifier.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVenue(data) {
+      return data.keys().hasAll([
+          'name', 'city', 'venueType', 'addressLabel', 'latitude', 'longitude', 'quietLevel', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'city', 'venueType', 'addressLabel', 'latitude', 'longitude', 'quietLevel', 'createdAt'
+        ])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 60
+        && data.venueType in ['youth_center', 'cafe', 'open_space', 'cultural_hall']
+        && data.addressLabel is string && data.addressLabel.size() >= 2 && data.addressLabel.size() <= 160
+        && data.latitude is number && data.latitude >= -90 && data.latitude <= 90
+        && data.longitude is number && data.longitude >= -180 && data.longitude <= 180
+        && data.quietLevel is int && data.quietLevel >= 1 && data.quietLevel <= 5
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMeetup(data) {
+      return data.keys().hasAll([
+          'slug',
+          'venueId',
+          'hostId',
+          'singleTopic',
+          'formatType',
+          'vibeTag',
+          'startsAt',
+          'durationMinutes',
+          'maxCapacity',
+          'goingCount',
+          'welcomeNote',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug',
+          'venueId',
+          'hostId',
+          'seriesId',
+          'singleTopic',
+          'formatType',
+          'vibeTag',
+          'startsAt',
+          'durationMinutes',
+          'maxCapacity',
+          'goingCount',
+          'welcomeNote',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.slug is string && data.slug.size() >= 3 && data.slug.size() <= 140
+        && isValidId(data.venueId)
+        && isValidId(data.hostId)
+        && (!('seriesId' in data) || (data.seriesId is string && data.seriesId.size() <= 128))
+        && data.singleTopic is string && data.singleTopic.size() >= 3 && data.singleTopic.size() <= 90
+        && data.formatType in ['coffee_focus', 'evening_coffee', 'tech_talk', 'build_dev', 'idea_to_step', 'memory_place', 'sports_activity', 'open_talk']
+        && data.vibeTag in ['quiet_focus', 'active_discussion', 'hands_on']
+        && data.startsAt is timestamp
+        && data.durationMinutes is int && data.durationMinutes >= 30 && data.durationMinutes <= 180
+        && data.maxCapacity is int && data.maxCapacity >= 4 && data.maxCapacity <= 50
+        && data.goingCount is int && data.goingCount >= 0 && data.goingCount <= data.maxCapacity
+        && data.welcomeNote is string && data.welcomeNote.size() <= 400
+        && data.status in ['upcoming', 'ongoing', 'completed', 'cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMeetupRsvp(data, meetupId, rsvpUserId) {
+      return data.keys().hasAll([
+          'meetupId',
+          'userId',
+          'status',
+          'needsWelcomeBuddy',
+          'preSessionGoal',
+          'postSessionStep',
+          'attended',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'meetupId',
+          'userId',
+          'status',
+          'needsWelcomeBuddy',
+          'preSessionGoal',
+          'postSessionStep',
+          'vibeRating',
+          'attended',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.meetupId) && data.meetupId == meetupId
+        && isValidId(data.userId) && data.userId == rsvpUserId
+        && data.status in ['going', 'declined']
+        && data.needsWelcomeBuddy is bool
+        && data.preSessionGoal is string && data.preSessionGoal.size() <= 200
+        && data.postSessionStep is string && data.postSessionStep.size() <= 240
+        && (!('vibeRating' in data) || (data.vibeRating is int && data.vibeRating >= 1 && data.vibeRating <= 5))
+        && data.attended is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSessionSummary(data) {
+      return data.keys().hasAll(['meetupId', 'authorId', 'keyTakeaway', 'recommendedResource', 'createdAt'])
+        && data.keys().hasOnly(['meetupId', 'authorId', 'keyTakeaway', 'recommendedResource', 'createdAt'])
+        && isValidId(data.meetupId)
+        && isValidId(data.authorId)
+        && data.keyTakeaway is string && data.keyTakeaway.size() >= 3 && data.keyTakeaway.size() <= 300
+        && data.recommendedResource is string && data.recommendedResource.size() <= 180
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCalmNotification(data) {
+      return data.keys().hasAll(['userId', 'type', 'meetupId', 'title', 'body', 'read', 'scheduledFor', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'type', 'meetupId', 'title', 'body', 'read', 'scheduledFor', 'createdAt'])
+        && isValidId(data.userId)
+        && data.type in ['weekly_smart_match', 'pre_meetup_focus', 'weekly_step_checkin', 'host_buddy_alert']
+        && isValidId(data.meetupId)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.body is string && data.body.size() >= 2 && data.body.size() <= 260
+        && data.read is bool
+        && data.scheduledFor is timestamp
+        && data.createdAt is timestamp;
+    }
+
+    // Users (Public Non-PII Profile & Calm Preferences)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'avatarInitials',
+              'city',
+              'interests',
+              'availableSlots',
+              'prefersBuddyOnFirstVisit',
+              'quietMode',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      // PII Isolated Subcollection
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId) && isValidId(docId)
+          && isVerifiedUser()
+          && isOwner(userId)
+          && isValidUserPrivate(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(docId)
+          && isVerifiedUser()
+          && isOwner(userId)
+          && isValidUserPrivate(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['identifier', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(docId) && isAdmin();
+      }
+    }
+
+    // Physical Venues (No PII)
+    match /venues/{venueId} {
+      allow get: if isValidId(venueId);
+      allow list: if resource.data.quietLevel >= 1;
+      allow create: if isValidId(venueId)
+        && isAdmin()
+        && isValidVenue(incoming())
+        && incoming().createdAt == request.time;
+      allow update, delete: if isValidId(venueId) && isAdmin();
+    }
+
+    // Meetups (Single-Topic, Capacity 4..50)
+    match /meetups/{meetupId} {
+      allow get: if isValidId(meetupId);
+      allow list: if resource.data.status in ['upcoming', 'ongoing', 'completed'];
+      allow create: if isValidId(meetupId)
+        && isVerifiedUser()
+        && isValidMeetup(incoming())
+        && incoming().hostId == request.auth.uid
+        && incoming().goingCount == 1
+        && incoming().status == 'upcoming'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/venues/$(incoming().venueId));
+      allow update: if isValidId(meetupId)
+        && isVerifiedUser()
+        && isValidMeetup(incoming())
+        && incoming().hostId == existing().hostId
+        && incoming().venueId == existing().venueId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            !(existing().status in ['completed', 'cancelled'])
+            && (
+              (
+                existing().hostId == request.auth.uid
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'singleTopic',
+                  'welcomeNote',
+                  'startsAt',
+                  'durationMinutes',
+                  'maxCapacity',
+                  'status',
+                  'updatedAt'
+                ])
+              ) ||
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['goingCount', 'updatedAt'])
+                && incoming().goingCount >= 0
+                && incoming().goingCount <= existing().maxCapacity
+                && existsAfter(/databases/$(database)/documents/meetups/$(meetupId)/rsvps/$(request.auth.uid))
+              )
+            )
+          )
+        );
+      allow delete: if isValidId(meetupId) && isAdmin();
+
+      // RSVPs & Weekly Commitments (Master Gate syncs against parent meetup)
+      match /rsvps/{rsvpUserId} {
+        allow get: if isValidId(meetupId) && isValidId(rsvpUserId) && (
+          isOwner(rsvpUserId) ||
+          isAdmin() ||
+          (isSignedIn() && get(/databases/$(database)/documents/meetups/$(meetupId)).data.hostId == request.auth.uid)
+        );
+        allow list: if isSignedIn() && (
+          resource.data.userId == request.auth.uid ||
+          get(/databases/$(database)/documents/meetups/$(meetupId)).data.hostId == request.auth.uid ||
+          isAdmin()
+        );
+        allow create: if isValidId(meetupId) && isValidId(rsvpUserId)
+          && isVerifiedUser()
+          && isOwner(rsvpUserId)
+          && isValidMeetupRsvp(incoming(), meetupId, rsvpUserId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && get(/databases/$(database)/documents/meetups/$(meetupId)).data.status in ['upcoming', 'ongoing'];
+        allow update: if isValidId(meetupId) && isValidId(rsvpUserId)
+          && isVerifiedUser()
+          && isValidMeetupRsvp(incoming(), meetupId, rsvpUserId)
+          && incoming().meetupId == existing().meetupId
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (
+              isOwner(rsvpUserId)
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'needsWelcomeBuddy',
+                'preSessionGoal',
+                'postSessionStep',
+                'vibeRating',
+                'attended',
+                'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isValidId(meetupId) && isValidId(rsvpUserId) && isAdmin();
+      }
+    }
+
+    // Session Summaries (Non-PII Takeaways & Resource Sharing)
+    match /sessionSummaries/{summaryId} {
+      allow get: if isValidId(summaryId);
+      allow list: if resource.data.keyTakeaway is string;
+      allow create: if isValidId(summaryId)
+        && isVerifiedUser()
+        && isValidSessionSummary(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/meetups/$(incoming().meetupId));
+      allow update, delete: if isValidId(summaryId) && isAdmin();
+    }
+
+    // Calm Notifications (Strictly Owner-Scoped)
+    match /calmNotifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(notificationId)
+        && isVerifiedUser()
+        && isValidCalmNotification(incoming())
+        && incoming().createdAt == request.time
+        && (isOwner(incoming().userId) || isAdmin());
+      allow update: if isValidId(notificationId)
+        && isVerifiedUser()
+        && isValidCalmNotification(incoming())
+        && incoming().userId == existing().userId
+        && incoming().type == existing().type
+        && incoming().meetupId == existing().meetupId
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          (
+            isOwner(existing().userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['read'])
+          )
+        );
+      allow delete: if isValidId(notificationId) && isAdmin();
+    }
+  }
+}

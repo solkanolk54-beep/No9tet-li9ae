@@ -1,12 +1,24 @@
 import type {
+  CalmNotificationItem,
+  CommitmentPayload,
+  CommitmentResponse,
   CreateEventPayload,
+  CreateMeetupPayload,
   EventCategory,
   EventDetail,
   EventItem,
-  NearbyEventsResponse,
+  MeetupDetail,
+  MeetupFormat,
+  MeetupItem,
+  MeetupRsvpInput,
+  MeetupVibe,
+  NearbyMeetupsResponse,
   PublicUser,
   ReportReason,
   RsvpResponse,
+  UserCalmPreferences,
+  VenueItem,
+  VenueType,
   YouthHouse,
   YouthHouseRegion,
 } from '../shared/types';
@@ -85,7 +97,6 @@ async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
     }
   }
 
-  // Detect static hosting (e.g. static Vercel/Netlify/GitHub Pages without /api server)
   if (res.status === 404 && (!parsedAsJson || typeof data.error !== 'string')) {
     preferStaticFallback = true;
     throw new BackendUnavailableError();
@@ -171,6 +182,118 @@ export const api = {
       () => localFallbackApi.logout()
     ),
 
+  updateCalmPreferences: (prefs: Partial<UserCalmPreferences>) =>
+    withStaticFallback(
+      () =>
+        apiFetch<{ user: PublicUser }>('/api/users/me/calm-preferences', {
+          method: 'PUT',
+          body: JSON.stringify(prefs),
+        }),
+      () => localFallbackApi.updateCalmPreferences(prefs)
+    ),
+
+  getCalmNotifications: () =>
+    withStaticFallback(
+      () =>
+        apiFetch<{ notifications: CalmNotificationItem[]; quietMode: boolean }>(
+          '/api/notifications/calm'
+        ),
+      () => localFallbackApi.getCalmNotifications()
+    ),
+
+  getMeetups: (params: {
+    city?: string;
+    format?: MeetupFormat | 'all';
+    category?: EventCategory | 'all';
+    vibe?: MeetupVibe | 'all';
+    time?: 'all' | 'today' | 'week';
+    nearLat: number;
+    nearLng: number;
+    radiusKm: number;
+  }) =>
+    withStaticFallback(
+      () => {
+        const qs = new URLSearchParams({
+          near_lat: String(params.nearLat),
+          near_lng: String(params.nearLng),
+          radius_km: String(params.radiusKm),
+        });
+        if (params.city) qs.set('city', params.city);
+        if (params.format) qs.set('format', params.format);
+        if (params.category) qs.set('category', params.category);
+        if (params.vibe) qs.set('vibe', params.vibe);
+        if (params.time) qs.set('time', params.time);
+        return apiFetch<NearbyMeetupsResponse>(`/api/meetups?${qs.toString()}`);
+      },
+      () => localFallbackApi.getMeetups(params)
+    ),
+
+  getMyMeetups: () =>
+    withStaticFallback(
+      () => apiFetch<{ meetups: MeetupItem[]; events: MeetupItem[] }>('/api/meetups/mine'),
+      () => localFallbackApi.getMyMeetups()
+    ),
+
+  getMeetupBySlug: (slug: string) =>
+    withStaticFallback(
+      () =>
+        apiFetch<{ meetup: MeetupDetail; event: MeetupDetail }>(
+          `/api/meetups/by-slug/${encodeURIComponent(slug)}`
+        ),
+      () => localFallbackApi.getMeetupBySlug(slug)
+    ),
+
+  createMeetup: (payload: CreateMeetupPayload) =>
+    withStaticFallback(
+      () =>
+        apiFetch<{ meetup: MeetupDetail; event: MeetupDetail }>('/api/meetups', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        }),
+      () => localFallbackApi.createMeetup(payload)
+    ),
+
+  submitMeetupRsvp: (meetupId: string, input: MeetupRsvpInput) =>
+    withStaticFallback(
+      () =>
+        apiFetch<RsvpResponse>(`/api/meetups/${encodeURIComponent(meetupId)}/rsvp`, {
+          method: 'POST',
+          body: JSON.stringify(input),
+        }),
+      () => localFallbackApi.submitRsvp(meetupId, input)
+    ),
+
+  saveCommitment: (meetupId: string, payload: CommitmentPayload) =>
+    withStaticFallback(
+      () =>
+        apiFetch<CommitmentResponse>(`/api/meetups/${encodeURIComponent(meetupId)}/commitment`, {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        }),
+      () => localFallbackApi.saveCommitment(meetupId, payload)
+    ),
+
+  getVenues: (params: {
+    city?: string;
+    type?: VenueType | 'all';
+    q?: string;
+    latitude?: number;
+    longitude?: number;
+  } = {}) =>
+    withStaticFallback(
+      () => {
+        const qs = new URLSearchParams();
+        if (params.city) qs.set('city', params.city);
+        if (params.type) qs.set('type', params.type);
+        if (params.q) qs.set('q', params.q);
+        if (params.latitude !== undefined) qs.set('lat', String(params.latitude));
+        if (params.longitude !== undefined) qs.set('lng', String(params.longitude));
+        return apiFetch<{ venues: VenueItem[]; total: number }>(`/api/venues?${qs.toString()}`);
+      },
+      () => localFallbackApi.getVenues(params)
+    ),
+
+  // Legacy wrappers preserved
   getNearbyEvents: (params: {
     latitude: number;
     longitude: number;
@@ -185,7 +308,7 @@ export const api = {
           radius: String(params.radiusKm),
           category: params.category,
         });
-        return apiFetch<NearbyEventsResponse>(`/api/events/nearby?${qs.toString()}`);
+        return apiFetch<NearbyMeetupsResponse>(`/api/events/nearby?${qs.toString()}`);
       },
       () => localFallbackApi.getNearbyEvents(params)
     ),
@@ -219,7 +342,7 @@ export const api = {
           method: 'POST',
           body: JSON.stringify({ status }),
         }),
-      () => localFallbackApi.submitRsvp(eventId, status)
+      () => localFallbackApi.submitRsvp(eventId, { status })
     ),
 
   reportEvent: (eventId: string, reason: ReportReason, details?: string) =>

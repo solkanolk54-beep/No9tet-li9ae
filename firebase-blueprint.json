@@ -1,0 +1,370 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public, non-PII member profile and calm anti-distraction preferences for Nuqtat Liqa.",
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Public Arabic/Latin display name shown on meetups."
+        },
+        "avatarInitials": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "interests": {
+          "type": "array",
+          "description": "Bounded list (max 4) of focus_study, projects_skills, sports_movement, culture_community."
+        },
+        "availableSlots": {
+          "type": "array",
+          "description": "Bounded list (max 14) of weekly free time windows for smart matching."
+        },
+        "prefersBuddyOnFirstVisit": {
+          "type": "boolean"
+        },
+        "quietMode": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "displayName",
+        "avatarInitials",
+        "city",
+        "interests",
+        "availableSlots",
+        "prefersBuddyOnFirstVisit",
+        "quietMode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Owner-only PII record containing contact identifier (email/phone).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "identifier": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "identifier", "createdAt", "updatedAt"]
+    },
+    "Venue": {
+      "title": "Venue",
+      "description": "Physical meetup host space (youth_center, cafe, open_space, cultural_hall).",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "venueType": {
+          "type": "string",
+          "enum": ["youth_center", "cafe", "open_space", "cultural_hall"]
+        },
+        "addressLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "quietLevel": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "city", "venueType", "addressLabel", "latitude", "longitude", "quietLevel", "createdAt"]
+    },
+    "Meetup": {
+      "title": "Meetup",
+      "description": "Focused, single-topic physical meetup (max 90 chars, capacity 4..50).",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "venueId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "hostId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "seriesId": {
+          "type": "string"
+        },
+        "singleTopic": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 90
+        },
+        "formatType": {
+          "type": "string",
+          "enum": [
+            "coffee_focus",
+            "evening_coffee",
+            "tech_talk",
+            "build_dev",
+            "idea_to_step",
+            "memory_place",
+            "sports_activity",
+            "open_talk"
+          ]
+        },
+        "vibeTag": {
+          "type": "string",
+          "enum": ["quiet_focus", "active_discussion", "hands_on"]
+        },
+        "startsAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "durationMinutes": {
+          "type": "integer"
+        },
+        "maxCapacity": {
+          "type": "integer"
+        },
+        "goingCount": {
+          "type": "integer"
+        },
+        "welcomeNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "status": {
+          "type": "string",
+          "enum": ["upcoming", "ongoing", "completed", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slug",
+        "venueId",
+        "hostId",
+        "singleTopic",
+        "formatType",
+        "vibeTag",
+        "startsAt",
+        "durationMinutes",
+        "maxCapacity",
+        "goingCount",
+        "welcomeNote",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MeetupRsvp": {
+      "title": "MeetupRsvp",
+      "description": "Attendee RSVP, first-timer welcome buddy request, and micro-commitment step.",
+      "type": "object",
+      "properties": {
+        "meetupId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["going", "declined"]
+        },
+        "needsWelcomeBuddy": {
+          "type": "boolean"
+        },
+        "preSessionGoal": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "postSessionStep": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "vibeRating": {
+          "type": "integer"
+        },
+        "attended": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "meetupId",
+        "userId",
+        "status",
+        "needsWelcomeBuddy",
+        "preSessionGoal",
+        "postSessionStep",
+        "attended",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SessionSummary": {
+      "title": "SessionSummary",
+      "description": "Concise post-meetup takeaway & recommended resource (no chaotic feed).",
+      "type": "object",
+      "properties": {
+        "meetupId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "keyTakeaway": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 300
+        },
+        "recommendedResource": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["meetupId", "authorId", "keyTakeaway", "recommendedResource", "createdAt"]
+    },
+    "CalmNotification": {
+      "title": "CalmNotification",
+      "description": "Strict anti-spam calm notification queue (weekly smart match, 3h focus reminder, 4-day step check-in).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["weekly_smart_match", "pre_meetup_focus", "weekly_step_checkin", "host_buddy_alert"]
+        },
+        "meetupId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "body": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 260
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "scheduledFor": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "type", "meetupId", "title", "body", "read", "scheduledFor", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public non-PII user preferences and calm notification configuration."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Owner-only PII record storing identifier (email or phone)."
+    },
+    "/venues/{venueId}": {
+      "schema": { "$ref": "#/entities/Venue" },
+      "description": "Physical youth centers, quiet cafes, cultural halls, and open spaces."
+    },
+    "/meetups/{meetupId}": {
+      "schema": { "$ref": "#/entities/Meetup" },
+      "description": "Focused single-topic meetups with capacity 4..50."
+    },
+    "/meetups/{meetupId}/rsvps/{rsvpUserId}": {
+      "schema": { "$ref": "#/entities/MeetupRsvp" },
+      "description": "Transactional RSVPs, first-timer buddy requests, and weekly micro-commitments."
+    },
+    "/sessionSummaries/{summaryId}": {
+      "schema": { "$ref": "#/entities/SessionSummary" },
+      "description": "Post-session key takeaways and book/tool recommendations."
+    },
+    "/calmNotifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/CalmNotification" },
+      "description": "User-scoped calm notifications (max 1 weekly smart match inside free slots)."
+    }
+  }
+}
