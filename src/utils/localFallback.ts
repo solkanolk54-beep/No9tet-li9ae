@@ -1,4 +1,10 @@
-import { filterVenues, MILA_DEFAULT_CENTER, MILA_VENUES } from '../data/milaVenues';
+import {
+  filterVenues,
+  MILA_DEFAULT_CENTER,
+  MILA_VENUES,
+  normalizeCityName,
+} from '../data/milaVenues';
+import { buildRegionalSeedMeetups, REGIONAL_SEED_HOSTS } from '../data/seedMeetups';
 import { filterYouthHouses } from '../data/youthHouses';
 import type {
   AvailableSlotId,
@@ -45,7 +51,7 @@ import {
   roundCoord,
 } from './geo';
 
-const STORAGE_KEY = 'nuqtat_liqa_static_store_v3';
+const STORAGE_KEY = 'nuqtat_liqa_static_store_v4';
 const AUTO_HIDE_THRESHOLD = 5;
 
 interface LocalUser extends PublicUser {
@@ -179,6 +185,11 @@ function buildInitialData(): LocalStoreData {
       quietMode: false,
       createdAt: new Date(now - 86400_000).toISOString(),
     },
+    ...REGIONAL_SEED_HOSTS.map((h) => ({
+      ...h,
+      quietMode: false,
+      createdAt: new Date(now - 86400_000 * 2).toISOString(),
+    })),
   ];
 
   const meetups: MeetupItem[] = [
@@ -515,6 +526,14 @@ function buildInitialData(): LocalStoreData {
       hostName: 'أمين بن علي',
       createdAt: new Date(now - 1200_000).toISOString(),
     },
+    ...buildRegionalSeedMeetups(now).map((m) => ({
+      ...m,
+      title: m.singleTopic,
+      description: m.welcomeNote,
+      category: formatToLegacyCategory(m.formatType),
+      maxAttendees: m.maxCapacity,
+      spotsLeft: Math.max(0, m.maxCapacity - m.goingCount),
+    })),
   ];
 
   const rsvps: LocalRsvp[] = [
@@ -871,7 +890,7 @@ export const localFallbackApi = {
     const data = loadStore();
     const nowMs = Date.now();
     const todayNum = getAlgiersDayNumber(nowMs);
-    const cityQuery = params.city?.trim().toLowerCase();
+    const cityQuery = normalizeCityName(params.city || '').toLowerCase();
     const categoryFormats: MeetupFormat[] | null =
       (!params.format || params.format === 'all') && params.category && params.category !== 'all'
         ? legacyCategoryToFormats(params.category)
@@ -881,8 +900,7 @@ export const localFallbackApi = {
       .filter((m) => !m.isHidden && m.status !== 'cancelled')
       .filter((m) => {
         if (!cityQuery || cityQuery === 'all' || cityQuery === 'الكل') return true;
-        const normalized = cityQuery === 'mila' ? 'ميلة' : cityQuery;
-        return m.city.toLowerCase().includes(normalized);
+        return m.city.toLowerCase().includes(cityQuery);
       })
       .filter((m) => !params.format || params.format === 'all' || m.formatType === params.format)
       .filter((m) => !categoryFormats || categoryFormats.includes(m.formatType))

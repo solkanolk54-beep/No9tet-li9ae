@@ -11,7 +11,13 @@ import {
   SlidersHorizontal,
   UserPlus,
 } from 'lucide-react';
-import { ALL_VENUES, MILA_DEFAULT_CENTER } from './data/milaVenues';
+import {
+  ALL_VENUES,
+  MILA_DEFAULT_CENTER,
+  normalizeCityName,
+  resolveWilayaCenter,
+  WILAYA_HUBS,
+} from './data/milaVenues';
 import { ALGERIA_YOUTH_HOUSES, REGION_LABELS, YOUTH_HOUSE_REGIONS } from './data/youthHouses';
 import { testFirestoreConnection } from './lib/firebase';
 import type {
@@ -58,7 +64,8 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<'nearby' | 'youth_houses' | 'steps'>('nearby');
   const [mobilePane, setMobilePane] = useState<'map' | 'list'>('map');
 
-  // Default centered in Mila, Algeria
+  // Default centered in Mila, Algeria (switchable across featured wilayas)
+  const [selectedCity, setSelectedCity] = useState<string>('ميلة');
   const [center, setCenter] = useState(MILA_DEFAULT_CENTER);
   const [radiusKm, setRadiusKm] = useState(50);
 
@@ -287,6 +294,35 @@ export default function App() {
       { enableHighAccuracy: true, timeout: 5000 }
     );
   };
+
+  const handleSelectWilaya = useCallback(
+    (nextValue: string) => {
+      setSelectedEventId(null);
+      if (nextValue === 'all') {
+        setSelectedCity('all');
+        setRadiusKm(2500);
+        setShowYouthHouses(true);
+        setFitAlgeriaSeq((n) => n + 1);
+        return;
+      }
+
+      const resolved = resolveWilayaCenter(nextValue);
+      if (!resolved) return;
+
+      setSelectedCity(resolved.city);
+      setCenter({ latitude: resolved.latitude, longitude: resolved.longitude });
+      if (radiusKm >= 800) {
+        setRadiusKm(50);
+      }
+      setZoomRequest({
+        latitude: resolved.latitude,
+        longitude: resolved.longitude,
+        zoom: 13,
+        seq: Date.now(),
+      });
+    },
+    [radiusKm]
+  );
 
   const handleStartPickMode = () => {
     setIsPickingLocation(true);
@@ -598,18 +634,51 @@ export default function App() {
                         <span>{youthHouses.length} دار شباب عبر 69 ولاية</span>
                       ) : (
                         <>
-                          <span>انطلاقاً من ميلة · النطاق:</span>
+                          <label htmlFor="hub-city-select" className="sr-only">
+                            الولاية الحالية
+                          </label>
+                          <select
+                            id="hub-city-select"
+                            aria-label="الولاية الحالية"
+                            value={selectedCity}
+                            onChange={(e) => handleSelectWilaya(e.target.value)}
+                            className="max-w-[138px] truncate rounded-lg border border-[#E7E5E4] bg-[#F5F5F4] px-1.5 py-0.5 text-[11px] font-semibold text-[#064E3B] focus:border-[#064E3B] focus:outline-none"
+                          >
+                            {WILAYA_HUBS.map((hub) => (
+                              <option key={hub.wilayaCode} value={hub.city}>
+                                {hub.label}
+                              </option>
+                            ))}
+                            <optgroup label="باقي الولايات">
+                              {ALGERIA_YOUTH_HOUSES.filter(
+                                (h) => !WILAYA_HUBS.some((hub) => hub.city === h.wilayaName)
+                              ).map((h) => (
+                                <option key={h.id} value={h.wilayaName}>
+                                  {h.wilayaCode} — {h.wilayaName}
+                                </option>
+                              ))}
+                            </optgroup>
+                            <option value="all">كل الجزائر</option>
+                          </select>
+                          <span aria-hidden="true">·</span>
+                          <span>النطاق:</span>
                           <select
                             aria-label="نطاق البحث بالكيلومتر"
                             value={radiusKm}
-                            onChange={(e) => setRadiusKm(Number(e.target.value))}
+                            onChange={(e) => {
+                              const nextRadius = Number(e.target.value);
+                              setRadiusKm(nextRadius);
+                              if (nextRadius >= 2000) {
+                                setFitAlgeriaSeq((n) => n + 1);
+                              }
+                            }}
                             className="rounded-lg border border-[#E7E5E4] bg-[#F5F5F4] px-1.5 py-0.5 text-[11px] font-semibold text-[#022C22] focus:border-[#064E3B] focus:outline-none"
                           >
                             <option value={10}>10 كم</option>
                             <option value={25}>25 كم</option>
                             <option value={50}>50 كم</option>
                             <option value={100}>100 كم</option>
-                            <option value={800}>كل الجزائر</option>
+                            <option value={2500}>كل الجزائر</option>
                           </select>
                         </>
                       )}
@@ -961,7 +1030,9 @@ export default function App() {
         selectedCity={
           yhWilaya !== 'all'
             ? ALGERIA_YOUTH_HOUSES.find((h) => h.wilayaCode === yhWilaya)?.wilayaName || 'ميلة'
-            : currentUser?.city || 'ميلة'
+            : selectedCity !== 'all'
+            ? selectedCity
+            : normalizeCityName(currentUser?.city || 'ميلة') || 'ميلة'
         }
         venues={ALL_VENUES}
         isSubmitting={isCreatingMeetup}

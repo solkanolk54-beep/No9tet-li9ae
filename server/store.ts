@@ -2,7 +2,14 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ALL_VENUES, filterVenues, MILA_DEFAULT_CENTER, MILA_VENUES } from '../src/data/milaVenues';
+import {
+  ALL_VENUES,
+  filterVenues,
+  MILA_DEFAULT_CENTER,
+  MILA_VENUES,
+  normalizeCityName,
+} from '../src/data/milaVenues';
+import { buildRegionalSeedMeetups, REGIONAL_SEED_HOSTS } from '../src/data/seedMeetups';
 import type {
   AvailableSlotId,
   CalmNotificationItem,
@@ -137,7 +144,7 @@ interface DatabaseSnapshot {
   reports: StoredReport[];
 }
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 export const AUTO_HIDE_REPORT_THRESHOLD = 5;
 
 const VALID_FORMATS: MeetupFormat[] = [
@@ -567,6 +574,7 @@ function buildSeedData(): DatabaseSnapshot {
       hostName: 'سارة بوزيدي',
       createdAt: new Date(now - 1200_000).toISOString(),
     },
+    ...buildRegionalSeedMeetups(now),
   ];
 
   const rsvps: StoredRsvp[] = [
@@ -819,7 +827,12 @@ function buildSeedData(): DatabaseSnapshot {
       prefersBuddyOnFirstVisit: false,
       quietMode: false,
       createdAt: new Date(now - 86400_000).toISOString(),
-    }
+    },
+    ...REGIONAL_SEED_HOSTS.map((h) => ({
+      ...h,
+      quietMode: false,
+      createdAt: new Date(now - 86400_000 * 2).toISOString(),
+    }))
   );
 
   const summaries: StoredSummary[] = [
@@ -1127,14 +1140,13 @@ export class EventPlatformStore {
       cacheStatus = 'MISS';
       const nowMs = Date.now();
       const todayNum = getAlgiersDayNumber(nowMs);
-      const cityQuery = params.city?.trim().toLowerCase();
+      const cityQuery = normalizeCityName(params.city || '').toLowerCase();
 
       baseList = this.data.meetups
         .filter((m) => !m.isHidden && m.status !== 'cancelled')
         .filter((m) => {
           if (!cityQuery || cityQuery === 'all' || cityQuery === 'الكل') return true;
-          const normalized = cityQuery === 'mila' ? 'ميلة' : cityQuery;
-          return m.city.toLowerCase().includes(normalized) || m.locationLabel.toLowerCase().includes(normalized);
+          return m.city.toLowerCase().includes(cityQuery) || m.locationLabel.toLowerCase().includes(cityQuery);
         })
         .filter((m) => formatFilter === 'all' || m.formatType === formatFilter)
         .filter((m) => !categoryFormats || categoryFormats.includes(m.formatType))

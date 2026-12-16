@@ -671,3 +671,58 @@ test('localFallbackApi handles static-hosting auth, Mila nearby search, and logo
   localFallbackApi.logout();
   assert.equal(localFallbackApi.getMe().user, null);
 });
+
+test('Featured wilayas (Algiers, Oran, Annaba, Constantine, Biskra, Ouargla, Tamanrasset) have curated venues and meetups', async () => {
+  const { ALL_VENUES, partitionVenuesByCity, WILAYA_HUBS } = await import('../src/data/milaVenues');
+  const { localFallbackApi } = await import('../src/utils/localFallback');
+  const store = new EventPlatformStore();
+
+  const expectedCities = [
+    'ميلة',
+    'الجزائر',
+    'وهران',
+    'عنابة',
+    'قسنطينة',
+    'بسكرة',
+    'ورقلة',
+    'تمنراست',
+  ];
+
+  // Ensure city alias normalization partitions Algiers & Tamanrasset cleanly
+  const algiersPartition = partitionVenuesByCity(ALL_VENUES, 'الجزائر العاصمة');
+  assert.equal(algiersPartition.cityLabel, 'الجزائر العاصمة');
+  assert.ok(algiersPartition.localVenues.length >= 4);
+
+  const tamanrassetPartition = partitionVenuesByCity(ALL_VENUES, 'تامنراست');
+  assert.equal(tamanrassetPartition.cityLabel, 'تامنراست');
+  assert.ok(tamanrassetPartition.localVenues.length >= 4);
+
+  // Every hub city returns local meetups in both EventPlatformStore and localFallbackApi
+  for (const city of expectedCities) {
+    const hub = WILAYA_HUBS.find((h) => h.city === city);
+    assert.ok(hub, `Missing hub for ${city}`);
+
+    const storeRes = store.getMeetups({
+      nearLat: hub.latitude,
+      nearLng: hub.longitude,
+      radiusKm: 25,
+    });
+    assert.ok(storeRes.meetups.some((m) => m.city === city), `Store missing meetup in ${city}`);
+
+    const fallbackRes = localFallbackApi.getMeetups({
+      nearLat: hub.latitude,
+      nearLng: hub.longitude,
+      radiusKm: 25,
+    });
+    assert.ok(fallbackRes.meetups.some((m) => m.city === city), `Fallback missing meetup in ${city}`);
+  }
+
+  // Nationwide radius (2500 km) surfaces all 30 seeded meetups across Algeria
+  const allAlgeria = store.getMeetups({
+    nearLat: MILA_LAT,
+    nearLng: MILA_LNG,
+    radiusKm: 2500,
+  });
+  assert.equal(allAlgeria.meetups.length, 30);
+});
+

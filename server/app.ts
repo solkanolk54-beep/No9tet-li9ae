@@ -258,7 +258,7 @@ export function createApiApp(options: AppOptions = {}) {
 
     const latitude = roundCoord(latRaw);
     const longitude = roundCoord(lngRaw);
-    const radiusKm = Number.isFinite(radiusRaw) ? Math.min(800, Math.max(1, radiusRaw)) : 50;
+    const radiusKm = Number.isFinite(radiusRaw) ? Math.min(3000, Math.max(1, radiusRaw)) : 50;
 
     const result = store.getMeetups({
       city: typeof req.query.city === 'string' ? req.query.city : undefined,

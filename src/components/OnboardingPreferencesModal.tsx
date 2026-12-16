@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { BellOff, Check, Loader2, Sparkles, X } from 'lucide-react';
+import { getCityDisplayLabel, normalizeCityName } from '../data/milaVenues';
 import { ALGERIA_YOUTH_HOUSES } from '../data/youthHouses';
 import type {
   AvailableSlotId,
@@ -26,7 +27,7 @@ export const OnboardingPreferencesModal: React.FC<OnboardingPreferencesModalProp
   onClose,
   onSave,
 }) => {
-  const [city, setCity] = useState(currentUser?.city || 'ميلة');
+  const [city, setCity] = useState(normalizeCityName(currentUser?.city || 'ميلة') || 'ميلة');
   const [interests, setInterests] = useState<InterestCategory[]>(
     currentUser?.interests || ['focus_study', 'projects_skills']
   );
@@ -41,7 +42,7 @@ export const OnboardingPreferencesModal: React.FC<OnboardingPreferencesModalProp
 
   useEffect(() => {
     if (isOpen) {
-      setCity(currentUser?.city || 'ميلة');
+      setCity(normalizeCityName(currentUser?.city || 'ميلة') || 'ميلة');
       setInterests(currentUser?.interests || ['focus_study', 'projects_skills']);
       setAvailableSlots(currentUser?.availableSlots || ['fri_afternoon', 'sat_morning']);
       setPrefersBuddyOnFirstVisit(currentUser?.prefersBuddyOnFirstVisit ?? false);
@@ -137,7 +138,7 @@ export const OnboardingPreferencesModal: React.FC<OnboardingPreferencesModalProp
               <option value="ميلة">43 — ميلة</option>
               {ALGERIA_YOUTH_HOUSES.filter((h) => h.wilayaName !== 'ميلة').map((h) => (
                 <option key={h.id} value={h.wilayaName}>
-                  {h.wilayaCode} — {h.wilayaName}
+                  {h.wilayaCode} — {getCityDisplayLabel(h.wilayaName)}
                 </option>
               ))}
             </select>
