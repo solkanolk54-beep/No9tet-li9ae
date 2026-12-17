@@ -1,4 +1,9 @@
 import { useEffect, useState } from 'react';
+import {
+  detectInstallPlatform,
+  isStandaloneMode,
+  type InstallPlatform,
+} from '../utils/pwa';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -8,17 +13,21 @@ interface BeforeInstallPromptEvent extends Event {
 export function usePWAInstall() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
-  const [isIOS, setIsIOS] = useState(false);
+  const [platform, setPlatform] = useState<InstallPlatform>('desktop');
 
   useEffect(() => {
-    const isStandalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
-    setIsInstalled(isStandalone);
+    const mediaQuery = window.matchMedia('(display-mode: standalone)');
+    const checkInstalled = () => {
+      setIsInstalled(
+        isStandaloneMode(
+          mediaQuery.matches,
+          (window.navigator as unknown as { standalone?: boolean }).standalone
+        )
+      );
+    };
 
-    const ua = window.navigator.userAgent.toLowerCase();
-    const isIOSDevice = /iphone|ipad|ipod/.test(ua);
-    setIsIOS(isIOSDevice);
+    checkInstalled();
+    setPlatform(detectInstallPlatform(window.navigator.userAgent));
 
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
@@ -30,12 +39,16 @@ export function usePWAInstall() {
       setDeferredPrompt(null);
     };
 
+    const handleDisplayModeChange = () => checkInstalled();
+
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     window.addEventListener('appinstalled', handleAppInstalled);
+    mediaQuery.addEventListener?.('change', handleDisplayModeChange);
 
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
+      mediaQuery.removeEventListener?.('change', handleDisplayModeChange);
     };
   }, []);
 
@@ -54,7 +67,8 @@ export function usePWAInstall() {
   return {
     isInstallable: !!deferredPrompt,
     isInstalled,
-    isIOS,
+    isIOS: platform === 'ios',
+    platform,
     install,
   };
 }

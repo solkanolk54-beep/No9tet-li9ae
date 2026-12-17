@@ -526,15 +526,15 @@ export default function App() {
       ) : (
         <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 p-4 sm:p-6">
           {/* Mobile Pane & Tab Switcher */}
-          <div className="flex flex-wrap items-center justify-between gap-2 lg:hidden">
-            <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[#E7E5E4] bg-white p-1">
+          <div className="flex items-center justify-between gap-1.5 lg:hidden">
+            <div className="flex min-w-0 items-center gap-0.5 rounded-xl border border-[#E7E5E4] bg-white p-0.5">
               <button
                 type="button"
                 onClick={() => {
                   setActiveTab('nearby');
                   setMobilePane('map');
                 }}
-                className={`min-h-[40px] rounded-lg px-3 text-xs font-semibold transition-colors ${
+                className={`min-h-[36px] rounded-lg px-2 sm:px-3 text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap ${
                   activeTab === 'nearby' && mobilePane === 'map'
                     ? 'bg-[#064E3B] text-white'
                     : 'text-[#57534E] hover:text-[#022C22]'
@@ -548,7 +548,7 @@ export default function App() {
                   setActiveTab('nearby');
                   setMobilePane('list');
                 }}
-                className={`min-h-[40px] rounded-lg px-3 text-xs font-semibold transition-colors ${
+                className={`min-h-[36px] rounded-lg px-2 sm:px-3 text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap ${
                   activeTab === 'nearby' && mobilePane === 'list'
                     ? 'bg-[#064E3B] text-white'
                     : 'text-[#57534E] hover:text-[#022C22]'
@@ -563,7 +563,7 @@ export default function App() {
                   setShowYouthHouses(true);
                   setMobilePane('list');
                 }}
-                className={`min-h-[40px] rounded-lg px-3 text-xs font-semibold transition-colors ${
+                className={`min-h-[36px] rounded-lg px-2 sm:px-3 text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap ${
                   activeTab === 'youth_houses'
                     ? 'bg-[#064E3B] text-white'
                     : 'text-[#57534E] hover:text-[#022C22]'
@@ -574,7 +574,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setActiveTab('steps')}
-                className={`min-h-[40px] rounded-lg px-3 text-xs font-semibold transition-colors ${
+                className={`min-h-[36px] rounded-lg px-2 sm:px-3 text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap ${
                   activeTab === 'steps'
                     ? 'bg-[#064E3B] text-white'
                     : 'text-[#57534E] hover:text-[#022C22]'
@@ -584,7 +584,7 @@ export default function App() {
               </button>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1">
               <InstallPwaButton />
               <button
                 type="button"
@@ -593,7 +593,7 @@ export default function App() {
                   setIsPrefsModalOpen(true);
                 }}
                 aria-label="تفضيلات الهدوء"
-                className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[#E7E5E4] bg-white px-2.5 text-xs font-medium text-[#022C22]"
+                className="inline-flex min-h-[38px] min-w-[36px] items-center justify-center rounded-xl border border-[#E7E5E4] bg-white px-2 text-xs font-medium text-[#022C22]"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5 text-[#064E3B]" aria-hidden="true" />
               </button>
